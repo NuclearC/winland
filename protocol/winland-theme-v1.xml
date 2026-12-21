@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<protocol name="winland_theme_v1">
+  <interface name="winland_theme_v1" version="2">
+    <description summary="the colours and fonts of the desktop's theme">
+      Tells clients the colours and fonts the compositor draws with, so that
+      they can look the same. The compositor sends all of them when the global
+      is bound, and again whenever the theme changes: a color event for each
+      colour and a font event for each font, then done.
+    </description>
+
+    <request name="destroy" type="destructor">
+      <description summary="stop listening to the theme"/>
+    </request>
+
+    <event name="color">
+      <description summary="one of the colours">
+        Takes effect at the next done event. Clients should ignore names they
+        don't know, and use a default for those they miss.
+      </description>
+      <arg name="name" type="string" summary="as in theme.ini, e.g. face"/>
+      <arg name="rgb" type="uint" summary="0xRRGGBB"/>
+    </event>
+
+    <event name="done">
+      <description summary="the whole theme has been sent">
+        The colours and fonts since the previous done event are the whole theme,
+        and replace the one before.
+      </description>
+    </event>
+
+    <event name="font" since="2">
+      <description summary="one of the fonts">
+        Takes effect at the next done event. Clients should ignore names they
+        don't know, and use a default for those they miss or can't load.
+      </description>
+      <arg name="name" type="string" summary="as in theme.ini, e.g. light_font"/>
+      <arg name="path" type="string" summary="absolute path of the font file"/>
+    </event>
+  </interface>
+</protocol>

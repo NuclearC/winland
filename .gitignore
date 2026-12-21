@@ -1,0 +1,7 @@
+
+build/
+v86state.bin
+resources/
+runvm.sh
+deploy.sh
+

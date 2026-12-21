@@ -1,0 +1,82 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<protocol name="winland_shell_v1">
+  <interface name="winland_shell_v1" version="1">
+    <description summary="what winland does beyond xdg-shell">
+      Lets clients fit in with the desktop better than xdg-shell allows: tell
+      the compositor about their menus, and end the session.
+    </description>
+
+    <enum name="error">
+      <entry name="already_exists" value="0"
+             summary="the surface has a winland_window_v1 already"/>
+    </enum>
+
+    <request name="destroy" type="destructor">
+      <description summary="done with the global">
+        The windows made with it stay as they are.
+      </description>
+    </request>
+
+    <request name="get_window">
+      <description summary="say more about a window">
+        For a surface that is, or will be, an xdg_toplevel.
+      </description>
+      <arg name="id" type="new_id" interface="winland_window_v1"/>
+      <arg name="surface" type="object" interface="wl_surface"/>
+    </request>
+
+    <request name="log_off">
+      <description summary="end the session">
+        The compositor exits, and with it every client. It doesn't ask the
+        user: that is up to the client.
+      </description>
+    </request>
+  </interface>
+
+  <interface name="winland_window_v1" version="1">
+    <description summary="a window's menus">
+      The requests before an apply describe the window's menus as a whole, and
+      replace what was there before. Without any, the window has no menu bar and
+      no items of its own. That is also so once this object is destroyed.
+    </description>
+
+    <enum name="error">
+      <entry name="too_many_items" value="0"
+             summary="more than 64 items and separators"/>
+    </enum>
+
+    <request name="destroy" type="destructor">
+      <description summary="take the menus back"/>
+    </request>
+
+    <request name="set_menu_bar">
+      <description summary="the window has a menu bar">
+        The client draws it and opens it when Alt is pressed and released. For
+        other windows, the compositor goes to the system menu then.
+      </description>
+    </request>
+
+    <request name="add_menu_item">
+      <description summary="add an item to the system menu">
+        They come below the compositor's own, in the order they are added.
+      </description>
+      <arg name="id" type="uint" summary="for the menu_item event"/>
+      <arg name="label" type="string"
+           summary="an ampersand marks the character to choose it with"/>
+      <arg name="enabled" type="uint" summary="0: greyed out"/>
+    </request>
+
+    <request name="add_menu_separator">
+      <description summary="add a line between items"/>
+    </request>
+
+    <request name="apply">
+      <description summary="use what was described since the last apply"/>
+    </request>
+
+    <event name="menu_item">
+      <description summary="the user chose an item"/>
+      <arg name="id" type="uint" summary="from add_menu_item"/>
+    </event>
+  </interface>
+</protocol>
