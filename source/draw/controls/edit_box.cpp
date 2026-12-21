@@ -5,8 +5,6 @@
 #include "draw/controls/text/words.h"
 #include "draw/theme.h"
 
-#include <xkbcommon/xkbcommon-keysyms.h>
-
 #include <algorithm>
 
 namespace NC::Winland::Draw::Controls {
@@ -15,25 +13,26 @@ namespace {
 // Between the outline and the text, on every side.
 constexpr int kPadding = 2;
 
-// Whether the box uses `keysym`, pressed or released.
-bool IsEditKey(std::uint32_t keysym, std::uint32_t modifiers) {
+bool IsSelectAllChar(char32_t typed) { return typed == 'a' || typed == 'A'; }
+
+// Whether the box uses the key, pressed or released.
+bool IsEditKey(Key key, char32_t typed, std::uint32_t modifiers) {
   if (modifiers & (KeyModifier::kAlt | KeyModifier::kLogo)) {
     return false; // shortcuts, e.g. Alt+F4
   }
-  switch (FromKeypad(keysym)) {
-  case XKB_KEY_Left:
-  case XKB_KEY_Right:
-  case XKB_KEY_Home:
-  case XKB_KEY_End:
-  case XKB_KEY_BackSpace:
-  case XKB_KEY_Delete:
-  case XKB_KEY_Return:
+  switch (key) {
+  case Key::kLeft:
+  case Key::kRight:
+  case Key::kHome:
+  case Key::kEnd:
+  case Key::kBackSpace:
+  case Key::kDelete:
+  case Key::kEnter:
     return true;
-  case XKB_KEY_a:
-  case XKB_KEY_A:
-    return true; // typed, or Ctrl+A
   default:
-    return !(modifiers & KeyModifier::kCtrl) && GetTypedChar(keysym) != 0;
+    // Typed, or Ctrl+A.
+    return typed != 0 &&
+           (!(modifiers & KeyModifier::kCtrl) || IsSelectAllChar(typed));
   }
 }
 
@@ -213,23 +212,26 @@ bool EditBox::OnMotion(const Input &input) {
 void EditBox::OnCaptureLost() { selecting_ = false; }
 
 bool EditBox::OnKey(const Input &input) {
-  const auto &key = input.args.key;
-  if (!HasFocus() || !IsEditKey(key.keysym, key.modifiers)) {
+  const Key key = input.GetKey();
+  const char32_t typed = input.GetTypedChar();
+  const std::uint32_t modifiers = input.args.key.modifiers;
+  if (!HasFocus() || !IsEditKey(key, typed, modifiers)) {
     return false;
   }
   // Releases too, so no one gets the release of a key they never saw go
   // down.
-  if (key.pressed) {
-    HandleKeyPress(key.keysym, key.modifiers);
+  if (input.args.key.pressed) {
+    HandleKeyPress(key, typed, modifiers);
   }
   return true;
 }
 
-void EditBox::HandleKeyPress(std::uint32_t keysym, std::uint32_t modifiers) {
+void EditBox::HandleKeyPress(Key key, char32_t typed,
+                             std::uint32_t modifiers) {
   const bool shift = modifiers & KeyModifier::kShift;
   const bool ctrl = modifiers & KeyModifier::kCtrl;
-  switch (FromKeypad(keysym)) {
-  case XKB_KEY_Left:
+  switch (key) {
+  case Key::kLeft:
     if (HasSelection() && !shift) {
       MoveCaret(std::min(caret_, anchor_), false);
     } else {
@@ -237,7 +239,7 @@ void EditBox::HandleKeyPress(std::uint32_t keysym, std::uint32_t modifiers) {
                 shift);
     }
     return;
-  case XKB_KEY_Right:
+  case Key::kRight:
     if (HasSelection() && !shift) {
       MoveCaret(std::max(caret_, anchor_), false);
     } else {
@@ -245,19 +247,19 @@ void EditBox::HandleKeyPress(std::uint32_t keysym, std::uint32_t modifiers) {
                 shift);
     }
     return;
-  case XKB_KEY_Home:
+  case Key::kHome:
     MoveCaret(0, shift);
     return;
-  case XKB_KEY_End:
+  case Key::kEnd:
     MoveCaret(text_.size(), shift);
     return;
-  case XKB_KEY_BackSpace:
+  case Key::kBackSpace:
     DeleteTo(ctrl ? PrevWord(text_, caret_) : PrevChar(text_, caret_));
     return;
-  case XKB_KEY_Delete:
+  case Key::kDelete:
     DeleteTo(ctrl ? NextWord(text_, caret_) : NextChar(text_, caret_));
     return;
-  case XKB_KEY_Return:
+  case Key::kEnter:
     if (on_submit_) {
       on_submit_(); // last: it may tear down the UI
     }
@@ -266,11 +268,11 @@ void EditBox::HandleKeyPress(std::uint32_t keysym, std::uint32_t modifiers) {
     break;
   }
   if (ctrl) {
-    if (keysym == XKB_KEY_a || keysym == XKB_KEY_A) {
+    if (IsSelectAllChar(typed)) {
       SelectAll();
     }
-  } else if (const char32_t c = GetTypedChar(keysym)) {
-    ReplaceSelection(EncodeUtf8(c));
+  } else if (typed) {
+    ReplaceSelection(EncodeUtf8(typed));
   }
 }
 

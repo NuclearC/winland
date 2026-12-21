@@ -3,8 +3,6 @@
 #include "draw/controls/painting.h"
 #include "draw/theme.h"
 
-#include <xkbcommon/xkbcommon-keysyms.h>
-
 #include <algorithm>
 
 namespace NC::Winland::Draw::Controls {
@@ -27,7 +25,7 @@ Size CheckBox::GetPreferredSize(Size /*available*/) const {
 }
 
 bool CheckBox::OnKey(const Input &input) {
-  return input.args.key.keysym == XKB_KEY_space && Button::OnKey(input);
+  return input.GetKey() == Key::kSpace && Button::OnKey(input);
 }
 
 void CheckBox::Click() {

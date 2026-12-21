@@ -98,7 +98,7 @@ private:
   void ScrollToCaret();
 
   // Handles a press of a key the box uses.
-  void HandleKeyPress(std::uint32_t keysym, std::uint32_t modifiers);
+  void HandleKeyPress(Key key, char32_t typed, std::uint32_t modifiers);
 
   std::string text_;
   std::size_t caret_ = 0, anchor_ = 0;

@@ -2,6 +2,7 @@
 build/
 v86state.bin
 resources/
+resources.zip
 runvm.sh
 deploy.sh
 

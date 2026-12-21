@@ -3,8 +3,6 @@
 #include "draw/controls/painting.h"
 #include "draw/theme.h"
 
-#include <xkbcommon/xkbcommon-keysyms.h>
-
 #include <algorithm>
 #include <cstdint>
 
@@ -48,7 +46,8 @@ bool Button::OnButton(const Input &input) {
 
 bool Button::OnKey(const Input &input) {
   const auto &key = input.args.key;
-  const bool clicks = IsEnterKey(key.keysym) || key.keysym == XKB_KEY_space;
+  const bool clicks =
+      input.GetKey() == Key::kEnter || input.GetKey() == Key::kSpace;
   // With modifiers it may be a shortcut, e.g. Alt+Space.
   constexpr std::uint32_t kNotWith = KeyModifier::kCtrl | KeyModifier::kAlt;
   if (!HasFocus() || !clicks || (key.modifiers & kNotWith)) {

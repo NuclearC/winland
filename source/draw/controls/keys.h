@@ -4,7 +4,8 @@
 #include <cstdint>
 
 // What controls need to know about keys: keysyms and modifiers, as in Input's
-// args.key.
+// args.key. Only keys.cpp looks at xkbcommon's keysyms; controls go by Key and
+// the typed character.
 namespace NC::Winland::Draw::Controls {
 
 // Bits of args.key.modifiers. The same as WLR_MODIFIER_*, without needing
@@ -21,11 +22,32 @@ inline constexpr std::uint32_t kShortcut = kCtrl | kAlt | kLogo;
 
 } // namespace KeyModifier
 
-// Enter, on the keypad or not.
-bool IsEnterKey(std::uint32_t keysym);
+// The keys controls act on. The keypad's arrows, Home, End, Page Up, Page
+// Down, Delete and Enter are the same as the main keyboard's.
+enum class Key : std::uint8_t {
+  kOther, // any other key, e.g. one that types a character
+  kEnter,
+  kEscape,
+  kSpace,
+  kTab, // also Shift+Tab, whatever keysym it gives
+  kBackSpace,
+  kDelete,
+  kLeft,
+  kRight,
+  kUp,
+  kDown,
+  kHome,
+  kEnd,
+  kPageUp,
+  kPageDown,
+  kAlt, // left or right
+};
 
-// The main keyboard's key for one of the keypad's that does the same (arrows,
-// Home, End, Page Up, Page Down, Delete, Enter). Others stay as they are.
+// Which Key a keysym is.
+Key ToKey(std::uint32_t keysym);
+
+// The main keyboard's keysym for one of the keypad's that does the same (see
+// Key). Others stay as they are. For matching keysyms, e.g. of shortcuts.
 std::uint32_t FromKeypad(std::uint32_t keysym);
 
 // The character the key types; 0 if none. Doesn't look at modifiers: with

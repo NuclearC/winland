@@ -1,7 +1,5 @@
 #include "icon_view.h"
 
-#include <xkbcommon/xkbcommon-keysyms.h>
-
 #include <algorithm>
 #include <cstdlib>
 #include <utility>
@@ -395,28 +393,29 @@ bool IconView::OnRightPress(std::optional<std::size_t> index,
 }
 
 bool IconView::OnKey(const Input &input) {
-  const auto &key = input.args.key;
+  const Key key = input.GetKey();
+  const bool pressed = input.args.key.pressed;
   if (!IsItemKey(input)) {
     return false;
   }
-  if (IsEnterKey(key.keysym)) {
+  if (key == Key::kEnter) {
     if (!GetSelected()) {
       return false;
     }
-    if (key.pressed && !drag_) {
+    if (pressed && !drag_) {
       OpenSelected();
     }
     return true;
   }
-  switch (key.keysym) {
-  case XKB_KEY_Left:
-  case XKB_KEY_Right:
-  case XKB_KEY_Up:
-  case XKB_KEY_Down:
-  case XKB_KEY_Home:
-  case XKB_KEY_End:
-    if (key.pressed && !drag_) {
-      SelectWithKey(key.keysym);
+  switch (key) {
+  case Key::kLeft:
+  case Key::kRight:
+  case Key::kUp:
+  case Key::kDown:
+  case Key::kHome:
+  case Key::kEnd:
+    if (pressed && !drag_) {
+      SelectWithKey(key);
     }
     return true; // also where there is no item that way: the focus stays
   default:
@@ -435,16 +434,16 @@ bool IconView::OpenSelected() {
   return true;
 }
 
-void IconView::SelectWithKey(std::uint32_t keysym) {
+void IconView::SelectWithKey(Key key) {
   std::optional<std::size_t> next;
-  if (keysym == XKB_KEY_End) {
+  if (key == Key::kEnd) {
     next = FindSlot(items_.size() - 1);
-  } else if (keysym == XKB_KEY_Home || !GetSelected()) {
+  } else if (key == Key::kHome || !GetSelected()) {
     next = FindSlot(0);
-  } else if (keysym == XKB_KEY_Left || keysym == XKB_KEY_Right) {
-    next = FindNeighbour(*GetSelected(), keysym == XKB_KEY_Left ? -1 : 1, 0);
+  } else if (key == Key::kLeft || key == Key::kRight) {
+    next = FindNeighbour(*GetSelected(), key == Key::kLeft ? -1 : 1, 0);
   } else {
-    next = FindNeighbour(*GetSelected(), 0, keysym == XKB_KEY_Up ? -1 : 1);
+    next = FindNeighbour(*GetSelected(), 0, key == Key::kUp ? -1 : 1);
   }
   if (!next) {
     return;

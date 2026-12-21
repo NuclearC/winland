@@ -82,16 +82,15 @@ Entry *FindNextSelectable(const std::vector<std::unique_ptr<Entry>> &entries,
 }
 
 // The next selectable entry after `current` (from the start if null) whose
-// mnemonic the key types, wrapping around; `current` itself if it is the only
+// mnemonic is `typed`, wrapping around; `current` itself if it is the only
 // one. Null if there is none.
 template <typename Entry>
 Entry *FindMnemonic(const std::vector<std::unique_ptr<Entry>> &entries,
-                    const Entry *current, std::uint32_t keysym) {
-  // The keysyms of ASCII characters are the characters.
-  if (keysym <= ' ' || keysym > '~') {
-    return nullptr;
+                    const Entry *current, char32_t typed) {
+  if (typed <= ' ' || typed > '~') {
+    return nullptr; // mnemonics are ASCII
   }
-  const char key = ToLowerAscii(static_cast<char>(keysym));
+  const char key = ToLowerAscii(static_cast<char>(typed));
   Entry *entry = nullptr;
   for (std::size_t i = 0; i < entries.size(); ++i) {
     entry = FindNextSelectable(entries, entry ? entry : current, 1);

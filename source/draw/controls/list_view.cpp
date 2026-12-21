@@ -4,8 +4,6 @@
 #include "draw/controls/text/ascii.h"
 #include "draw/theme.h"
 
-#include <xkbcommon/xkbcommon-keysyms.h>
-
 #include <algorithm>
 #include <utility>
 
@@ -240,71 +238,71 @@ bool ListView::OnButton(const Input &input) {
 // ---- Keyboard --------------------------------------------------------------
 
 bool ListView::OnKey(const Input &input) {
-  const auto &key = input.args.key;
+  const Key key = input.GetKey();
+  const bool pressed = input.args.key.pressed;
   if (!IsItemKey(input)) {
     return false;
   }
-  if (const auto target = FindKeyTarget(key.keysym)) {
-    if (key.pressed && !HasPointerCapture()) {
+  if (const auto target = FindKeyTarget(key)) {
+    if (pressed && !HasPointerCapture()) {
       type_ahead_.Reset();
       ResetDoubleClick();
       SelectByUser(*target);
     }
     return true;
   }
-  if (IsEnterKey(key.keysym)) {
+  if (key == Key::kEnter) {
     if (!GetSelected() || !on_open_) {
       return false;
     }
-    if (key.pressed && !HasPointerCapture()) {
+    if (pressed && !HasPointerCapture()) {
       Open(*GetSelected());
     }
     return true;
   }
-  if (key.keysym == XKB_KEY_Left || key.keysym == XKB_KEY_Right) {
-    return ScrollWithKey(key.keysym, key.pressed);
+  if (key == Key::kLeft || key == Key::kRight) {
+    return ScrollWithKey(key, pressed);
   }
-  const char32_t typed = GetTypedChar(key.keysym);
-  if (typed && key.pressed) {
-    OnTyped(typed, key.time_msec);
+  const char32_t typed = input.GetTypedChar();
+  if (typed && pressed) {
+    OnTyped(typed, input.args.key.time_msec);
   }
   return typed != 0;
 }
 
 std::optional<std::size_t>
-ListView::FindKeyTarget(std::uint32_t keysym) const {
+ListView::FindKeyTarget(Key key) const {
   const std::size_t last = items_.size() - 1;
   // All but a row of what shows, so one stays in sight to go on from.
   const int rows = GetRowArea().height / std::max(1, GetRowHeight());
   const auto page = static_cast<std::size_t>(std::max(1, rows - 1));
   // With none selected, the others first lead to the row marked already.
   const bool stay = !GetSelected();
-  switch (FromKeypad(keysym)) {
-  case XKB_KEY_Home:
+  switch (key) {
+  case Key::kHome:
     return 0;
-  case XKB_KEY_End:
+  case Key::kEnd:
     return last;
-  case XKB_KEY_Up:
+  case Key::kUp:
     return stay ? current_ : current_ - std::min<std::size_t>(current_, 1);
-  case XKB_KEY_Down:
+  case Key::kDown:
     return stay ? current_ : std::min(current_ + 1, last);
-  case XKB_KEY_Page_Up:
+  case Key::kPageUp:
     return stay ? current_ : current_ - std::min(current_, page);
-  case XKB_KEY_Page_Down:
+  case Key::kPageDown:
     return stay ? current_ : std::min(current_ + page, last);
   default:
     return std::nullopt;
   }
 }
 
-bool ListView::ScrollWithKey(std::uint32_t keysym, bool pressed) {
+bool ListView::ScrollWithKey(Key key, bool pressed) {
   ScrollBar &bar = scroller_.GetHorizontalBar();
   if (!bar.CanScroll()) {
     return false;
   }
   if (pressed) {
-    bar.ScrollBy(keysym == XKB_KEY_Left ? -bar.GetLineStep()
-                                        : bar.GetLineStep());
+    bar.ScrollBy(key == Key::kLeft ? -bar.GetLineStep() : bar.GetLineStep());
   }
   return true;
 }

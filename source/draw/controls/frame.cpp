@@ -7,8 +7,6 @@
 #include "draw/controls/frame/system_menu_box.h"
 #include "draw/controls/menu_bar.h"
 
-#include <xkbcommon/xkbcommon-keysyms.h>
-
 #include <algorithm>
 #include <cstdint>
 
@@ -390,11 +388,11 @@ bool Frame::OnSystemBoxKey(const Input &input) {
     LeaveSystemBox();
     return false; // a shortcut, e.g. Alt+F4
   }
-  const auto keysym = input.args.key.keysym;
-  if (keysym == XKB_KEY_Escape) {
+  const Key key = input.GetKey();
+  if (key == Key::kEscape) {
     LeaveSystemBox();
-  } else if (keysym == XKB_KEY_Down || keysym == XKB_KEY_Up ||
-             keysym == XKB_KEY_space || IsEnterKey(keysym)) {
+  } else if (key == Key::kDown || key == Key::kUp || key == Key::kSpace ||
+             key == Key::kEnter) {
     LeaveSystemBox(); // the open menu takes the keys
     menu_from_box_ = OpenSystemMenu(true);
   }
@@ -423,13 +421,13 @@ bool Frame::FilterSystemMenuInput(const Input &input) {
   if (!input.IsKeyPress() || system_menu_->IsForIcon()) {
     return false; // an icon has no box or menu bar to go to
   }
-  if (menu_from_box_ && input.args.key.keysym == XKB_KEY_Escape) {
+  if (menu_from_box_ && input.GetKey() == Key::kEscape) {
     system_menu_->Close();
     SelectSystemBox();
     return true;
   }
   MenuBar *bar = FindMenuBar();
-  return bar && bar->OnSystemMenuKey(*this, input.args.key.keysym);
+  return bar && bar->OnSystemMenuKey(*this, input.GetKey());
 }
 
 // ---- Client area -----------------------------------------------------------

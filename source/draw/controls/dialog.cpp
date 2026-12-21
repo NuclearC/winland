@@ -1,7 +1,5 @@
 #include "dialog.h"
 
-#include <xkbcommon/xkbcommon-keysyms.h>
-
 #include <utility>
 
 namespace NC::Winland::Draw::Controls {
@@ -57,12 +55,12 @@ bool Dialog::OnKey(const Input &input) {
   if (!input.IsKeyPress() || input.HasShortcutModifier()) {
     return false;
   }
-  const auto keysym = input.args.key.keysym;
-  if (IsEnterKey(keysym) && default_button_) {
+  const Key key = input.GetKey();
+  if (key == Key::kEnter && default_button_) {
     default_button_->PerformClick();
     return true;
   }
-  if (keysym == XKB_KEY_Escape) {
+  if (key == Key::kEscape) {
     Close();
     return true;
   }

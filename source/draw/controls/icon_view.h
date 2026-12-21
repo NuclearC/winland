@@ -185,7 +185,7 @@ private:
   void SelectByUser(std::optional<std::size_t> index);
 
   // Selects the item a key leads to from the selected one, if there is one.
-  void SelectWithKey(std::uint32_t keysym);
+  void SelectWithKey(Key key);
   // The nearest item from `from` in a direction: one of dx and dy is 1 or -1,
   // the other 0.
   std::optional<std::size_t> FindNeighbour(std::size_t from, int dx,

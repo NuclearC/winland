@@ -86,11 +86,9 @@ public:
     input_filter_ = std::move(filter);
   }
 
-  // Keys (keysyms) that close the menu and then go on to whoever would get them
-  // without it, until the menu closes. Set them after opening it.
-  void SetExitKeys(std::vector<std::uint32_t> keysyms) {
-    exit_keys_ = std::move(keysyms);
-  }
+  // Keys that close the menu and then go on to whoever would get them without
+  // it, until the menu closes. Set them after opening it.
+  void SetExitKeys(std::vector<Key> keys) { exit_keys_ = std::move(keys); }
 
   // The pointer position the menu last saw (canvas coordinates): where it
   // was clicked, for items that start something at the pointer.
@@ -130,7 +128,7 @@ private:
   // down, -1 up), wrapping around.
   void MoveHighlight(int direction);
   // A key that may be an item's mnemonic.
-  void OnMnemonic(std::uint32_t keysym);
+  void OnMnemonic(char32_t typed);
   // Closes the menu, then clicks the item.
   void Choose(MenuItem *item);
 
@@ -140,7 +138,7 @@ private:
   MenuPointer pointer_;
   std::function<void()> on_close_;
   std::function<bool(const Input &)> input_filter_;
-  std::vector<std::uint32_t> exit_keys_;
+  std::vector<Key> exit_keys_;
 };
 
 } // namespace NC::Winland::Draw::Controls

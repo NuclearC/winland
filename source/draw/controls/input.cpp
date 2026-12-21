@@ -1,7 +1,6 @@
 #include "input.h"
 
 #include <linux/input-event-codes.h>
-#include <xkbcommon/xkbcommon-keysyms.h>
 
 namespace NC::Winland::Draw::Controls {
 
@@ -26,8 +25,7 @@ bool Input::IsKeyPress() const {
 }
 
 bool Input::IsAltKey() const {
-  return type == InputType::kKey && (args.key.keysym == XKB_KEY_Alt_L ||
-                                     args.key.keysym == XKB_KEY_Alt_R);
+  return GetKey() == Key::kAlt;
 }
 
 } // namespace NC::Winland::Draw::Controls

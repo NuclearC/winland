@@ -1,7 +1,5 @@
 #include "control.h"
 
-#include <xkbcommon/xkbcommon-keysyms.h>
-
 #include <algorithm>
 #include <optional>
 #include <utility>
@@ -12,20 +10,19 @@ namespace {
 
 // Which way a key moves the focus: +1 to the next control, -1 to the previous
 // one, 0 for other keys.
-int GetFocusDirection(std::uint32_t keysym, std::uint32_t modifiers) {
+int GetFocusDirection(Key key, std::uint32_t modifiers) {
   if (modifiers & KeyModifier::kShortcut) {
     return 0;
   }
   const bool shift = modifiers & KeyModifier::kShift;
-  switch (keysym) {
-  case XKB_KEY_Tab:
-  case XKB_KEY_ISO_Left_Tab: // what Shift+Tab usually gives
+  switch (key) {
+  case Key::kTab:
     return shift ? -1 : 1;
-  case XKB_KEY_Right:
-  case XKB_KEY_Down:
+  case Key::kRight:
+  case Key::kDown:
     return shift ? 0 : 1;
-  case XKB_KEY_Left:
-  case XKB_KEY_Up:
+  case Key::kLeft:
+  case Key::kUp:
     return shift ? 0 : -1;
   default:
     return 0;
@@ -484,8 +481,8 @@ bool Control::MoveFocusWithKey(const Input &input) {
   if (!input.IsKeyPress()) {
     return false;
   }
-  const auto &key = input.args.key;
-  const int direction = GetFocusDirection(key.keysym, key.modifiers);
+  const int direction =
+      GetFocusDirection(input.GetKey(), input.args.key.modifiers);
   return direction != 0 && IsFocusedScope() && MoveFocus(direction);
 }
 

@@ -6,8 +6,6 @@
 #include "draw/scale.h"
 #include "draw/scene_surface.h"
 
-#include <xkbcommon/xkbcommon-keysyms.h>
-
 #include <algorithm>
 #include <functional>
 #include <print>
@@ -18,6 +16,7 @@ namespace NC::Winland::Desktop {
 using Backend::Shell::ToplevelEventType;
 using Draw::Controls::Frame;
 using Draw::Controls::FrameFlag;
+using Draw::Controls::Key;
 using Draw::Controls::Point;
 using Draw::Controls::Size;
 
@@ -271,9 +270,8 @@ void ClientWindow::OnRequestMenu() {
   }
   // The client may have come here from a menu bar of its own (as progman
   // does): let it go on to its next menu, or leave the bar.
-  frame_.GetSystemMenu().SetExitKeys({XKB_KEY_Left, XKB_KEY_Right,
-                                      XKB_KEY_Escape, XKB_KEY_Alt_L,
-                                      XKB_KEY_Alt_R});
+  frame_.GetSystemMenu().SetExitKeys(
+      {Key::kLeft, Key::kRight, Key::kEscape, Key::kAlt});
 }
 
 void ClientWindow::OnIconChanged() {

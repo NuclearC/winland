@@ -36,6 +36,15 @@ struct Input {
 
   // A key going down (or repeating).
   bool IsKeyPress() const;
+  // Which key, for kKey; Key::kOther for the rest.
+  Key GetKey() const {
+    return type == InputType::kKey ? ToKey(args.key.keysym) : Key::kOther;
+  }
+  // The character the key types, for kKey; 0 if none, and for the rest.
+  char32_t GetTypedChar() const {
+    return type == InputType::kKey ? Controls::GetTypedChar(args.key.keysym)
+                                   : 0;
+  }
   // An Alt key, going either way.
   bool IsAltKey() const;
   // A key with Ctrl, Alt or Logo held.

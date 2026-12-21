@@ -5,8 +5,43 @@
 
 namespace NC::Winland::Draw::Controls {
 
-bool IsEnterKey(std::uint32_t keysym) {
-  return FromKeypad(keysym) == XKB_KEY_Return;
+Key ToKey(std::uint32_t keysym) {
+  switch (FromKeypad(keysym)) {
+  case XKB_KEY_Return:
+    return Key::kEnter;
+  case XKB_KEY_Escape:
+    return Key::kEscape;
+  case XKB_KEY_space:
+    return Key::kSpace;
+  case XKB_KEY_Tab:
+  case XKB_KEY_ISO_Left_Tab: // what Shift+Tab usually gives
+    return Key::kTab;
+  case XKB_KEY_BackSpace:
+    return Key::kBackSpace;
+  case XKB_KEY_Delete:
+    return Key::kDelete;
+  case XKB_KEY_Left:
+    return Key::kLeft;
+  case XKB_KEY_Right:
+    return Key::kRight;
+  case XKB_KEY_Up:
+    return Key::kUp;
+  case XKB_KEY_Down:
+    return Key::kDown;
+  case XKB_KEY_Home:
+    return Key::kHome;
+  case XKB_KEY_End:
+    return Key::kEnd;
+  case XKB_KEY_Page_Up:
+    return Key::kPageUp;
+  case XKB_KEY_Page_Down:
+    return Key::kPageDown;
+  case XKB_KEY_Alt_L:
+  case XKB_KEY_Alt_R:
+    return Key::kAlt;
+  default:
+    return Key::kOther;
+  }
 }
 
 std::uint32_t FromKeypad(std::uint32_t keysym) {

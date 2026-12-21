@@ -135,9 +135,9 @@ private:
   void Open(std::size_t index);
 
   // Where a key that moves the selection leads. None for other keys.
-  std::optional<std::size_t> FindKeyTarget(std::uint32_t keysym) const;
+  std::optional<std::size_t> FindKeyTarget(Key key) const;
   // Sideways. False if there is nothing to scroll.
-  bool ScrollWithKey(std::uint32_t keysym, bool pressed);
+  bool ScrollWithKey(Key key, bool pressed);
   // Selects the item that what was typed so far, with this character, leads to.
   void OnTyped(char32_t c, std::uint32_t time_msec);
   // The next item starting with `prefix`, from `from` on and around.

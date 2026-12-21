@@ -7,8 +7,6 @@
 #include <functional>
 #include <utility>
 
-#include <xkbcommon/xkbcommon-keysyms.h>
-
 namespace NC::Winland::Draw::Controls {
 namespace {
 
@@ -199,7 +197,8 @@ bool MenuBar::OnKey(const Input &input) {
   const auto &key = input.args.key;
   if (key.pressed &&
       (key.modifiers & KeyModifier::kShortcut) == KeyModifier::kAlt) {
-    if (auto *title = FindMnemonic<MenuTitle>(titles_, nullptr, key.keysym)) {
+    if (auto *title =
+            FindMnemonic<MenuTitle>(titles_, nullptr, input.GetTypedChar())) {
       OpenWithKey({.title = title});
       return true;
     }
@@ -216,16 +215,16 @@ bool MenuBar::OnStopKey(const Input &input) {
     return true;
   }
   const Stop stop = *selected_;
-  const auto &key = input.args.key;
-  const bool sideways =
-      key.keysym == XKB_KEY_Left || key.keysym == XKB_KEY_Right;
+  const Key key = input.GetKey();
+  const bool sideways = key == Key::kLeft || key == Key::kRight;
   if (stop.IsWindowMenu() && !sideways) {
     // That menu may be closed by now, which we aren't told: don't hold on to
     // the keyboard.
     LeaveStop();
-    return key.keysym == XKB_KEY_Escape;
+    return key == Key::kEscape;
   }
-  if (auto *title = FindMnemonic<MenuTitle>(titles_, stop.title, key.keysym)) {
+  if (auto *title =
+          FindMnemonic<MenuTitle>(titles_, stop.title, input.GetTypedChar())) {
     OpenWithKey({.title = title});
     return true;
   }
@@ -233,10 +232,10 @@ bool MenuBar::OnStopKey(const Input &input) {
     LeaveStop();
     return false; // a shortcut, e.g. Alt+F4
   }
-  switch (key.keysym) {
-  case XKB_KEY_Left:
-  case XKB_KEY_Right: {
-    const Stop next = GetNextStop(stop, key.keysym == XKB_KEY_Left ? -1 : 1);
+  switch (key) {
+  case Key::kLeft:
+  case Key::kRight: {
+    const Stop next = GetNextStop(stop, key == Key::kLeft ? -1 : 1);
     // The window's menu has nothing of ours to highlight, so it is always
     // opened, and the one after it too.
     if (stop.IsWindowMenu() || next.IsWindowMenu()) {
@@ -246,13 +245,12 @@ bool MenuBar::OnStopKey(const Input &input) {
     }
     break;
   }
-  case XKB_KEY_Down:
-  case XKB_KEY_Up:
-  case XKB_KEY_Return:
-  case XKB_KEY_KP_Enter:
+  case Key::kDown:
+  case Key::kUp:
+  case Key::kEnter:
     OpenWithKey(stop);
     break;
-  case XKB_KEY_Escape:
+  case Key::kEscape:
     LeaveStop();
     break;
   default:
@@ -339,15 +337,15 @@ void MenuBar::OpenWithKey(Stop const &stop) {
   }
 }
 
-bool MenuBar::OnSystemMenuKey(Frame &frame, std::uint32_t keysym) {
+bool MenuBar::OnSystemMenuKey(Frame &frame, Key key) {
   const Stop stop{.frame = &frame};
-  switch (keysym) {
-  case XKB_KEY_Left:
-  case XKB_KEY_Right:
+  switch (key) {
+  case Key::kLeft:
+  case Key::kRight:
     frame.GetSystemMenu().Close();
-    OpenWithKey(GetNextStop(stop, keysym == XKB_KEY_Left ? -1 : 1));
+    OpenWithKey(GetNextStop(stop, key == Key::kLeft ? -1 : 1));
     return true;
-  case XKB_KEY_Escape:
+  case Key::kEscape:
     frame.GetSystemMenu().Close();
     SelectStop(stop);
     return true;
@@ -415,17 +413,17 @@ bool MenuBar::FilterMenuKey(const Input &input) {
     }
     return false;
   }
-  const std::uint32_t keysym = input.args.key.keysym;
-  if (keysym == XKB_KEY_Escape) {
+  const Key key = input.GetKey();
+  if (key == Key::kEscape) {
     MenuTitle *title = open_;
     CloseMenu();
     SelectStop({.title = title});
     return true;
   }
-  if (keysym != XKB_KEY_Left && keysym != XKB_KEY_Right) {
+  if (key != Key::kLeft && key != Key::kRight) {
     return false;
   }
-  const int direction = keysym == XKB_KEY_Left ? -1 : 1;
+  const int direction = key == Key::kLeft ? -1 : 1;
   OpenWithKey(GetNextStop({.title = open_}, direction));
   return true;
 }

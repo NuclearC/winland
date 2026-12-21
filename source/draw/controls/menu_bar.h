@@ -99,7 +99,7 @@ public:
   void ForgetFrame(const Frame &frame);
   // For Frame: a key pressed in its open system menu. Returns whether the bar
   // used it, to go on to the next menu or back to the frame's box.
-  bool OnSystemMenuKey(Frame &frame, std::uint32_t keysym);
+  bool OnSystemMenuKey(Frame &frame, Key key);
 
 protected:
   void Draw(Canvas &cv) override;

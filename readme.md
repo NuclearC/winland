@@ -10,6 +10,10 @@ If i remember correctly, wlroots, SDL3 (for the other applications like program 
 ### Resources
 You do need the resources folder, which contains icons, fonts, and the theme. I will add it soon.
 
+### Gallery
+
+![image][gallery/screenshot01.png]
+
 ### Warning
 I do not know what kind of rats and backdoors are placed in this project. I do not recommend running it on your main machine. You are responsible for any kind of damage done by your own actions. 
 

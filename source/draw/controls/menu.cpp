@@ -7,8 +7,6 @@
 #include <algorithm>
 #include <iterator>
 
-#include <xkbcommon/xkbcommon-keysyms.h>
-
 namespace NC::Winland::Draw::Controls {
 namespace {
 
@@ -212,7 +210,7 @@ bool Menu::OnInput(const Input &input) {
     return false;
   }
   if (input.IsKeyPress() &&
-      std::ranges::contains(exit_keys_, input.args.key.keysym)) {
+      std::ranges::contains(exit_keys_, input.GetKey())) {
     Close();
     return false;
   }
@@ -260,36 +258,36 @@ bool Menu::OnKey(const Input &input) {
   if (!input.IsKeyPress()) {
     return true;
   }
-  const std::uint32_t keysym = input.args.key.keysym;
-  if (IsEnterKey(keysym) || keysym == XKB_KEY_space) {
+  const Key key = input.GetKey();
+  if (key == Key::kEnter || key == Key::kSpace) {
     if (highlighted_) {
       Choose(highlighted_);
     }
     return true;
   }
-  switch (keysym) {
-  case XKB_KEY_Escape:
+  switch (key) {
+  case Key::kEscape:
     Close();
     break;
-  case XKB_KEY_Up:
+  case Key::kUp:
     MoveHighlight(-1);
     break;
-  case XKB_KEY_Down:
+  case Key::kDown:
     MoveHighlight(+1);
     break;
   default:
-    OnMnemonic(keysym);
+    OnMnemonic(input.GetTypedChar());
     break;
   }
   return true;
 }
 
-void Menu::OnMnemonic(std::uint32_t keysym) {
-  MenuItem *item = FindMnemonic<MenuItem>(items_, highlighted_, keysym);
+void Menu::OnMnemonic(char32_t typed) {
+  MenuItem *item = FindMnemonic<MenuItem>(items_, highlighted_, typed);
   if (!item) {
     return;
   }
-  if (FindMnemonic<MenuItem>(items_, item, keysym) == item) {
+  if (FindMnemonic<MenuItem>(items_, item, typed) == item) {
     Choose(item); // the only one
   } else {
     SetHighlight(item);
