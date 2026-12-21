@@ -17,7 +17,7 @@ namespace NC::Winland::App {
 //
 //   app.OpenDialog(std::make_unique<AboutDialog>(
 //       "File Manager", "Files and folders of Winland",
-//       GetIcon("WINFI001.PNG"), app.GetFont()));
+//       GetIcon("WINFI001.PNG"), app.GetControlFont()));
 class AboutDialog : public Draw::Controls::Dialog {
 public:
   // `program` is its name, and `description` a line about it.

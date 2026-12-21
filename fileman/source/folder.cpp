@@ -71,6 +71,25 @@ void Sort(std::vector<Entry> &entries, SortBy sort_by) {
   });
 }
 
+} // namespace
+
+std::expected<std::vector<Entry>, std::string>
+ReadFolder(const fs::path &folder, bool show_hidden, SortBy sort_by) {
+  std::error_code error;
+  std::vector<Entry> entries;
+  for (fs::directory_iterator it(folder, error), end; !error && it != end;
+       it.increment(error)) {
+    if (show_hidden || !it->path().filename().string().starts_with('.')) {
+      entries.push_back(MakeEntry(it->path()));
+    }
+  }
+  if (error) {
+    return std::unexpected(error.message());
+  }
+  Sort(entries, sort_by);
+  return entries;
+}
+
 std::string FormatSize(std::uintmax_t size) {
   if (size < 1024) {
     return std::format("{} bytes", size);
@@ -93,25 +112,6 @@ std::string FormatTime(std::int64_t seconds) {
     std::strftime(text, sizeof(text), "%Y-%m-%d %H:%M", &local);
   }
   return text;
-}
-
-} // namespace
-
-std::expected<std::vector<Entry>, std::string>
-ReadFolder(const fs::path &folder, bool show_hidden, SortBy sort_by) {
-  std::error_code error;
-  std::vector<Entry> entries;
-  for (fs::directory_iterator it(folder, error), end; !error && it != end;
-       it.increment(error)) {
-    if (show_hidden || !it->path().filename().string().starts_with('.')) {
-      entries.push_back(MakeEntry(it->path()));
-    }
-  }
-  if (error) {
-    return std::unexpected(error.message());
-  }
-  Sort(entries, sort_by);
-  return entries;
 }
 
 std::string Describe(const Entry &entry) {

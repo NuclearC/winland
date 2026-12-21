@@ -32,7 +32,8 @@ int main(int /*argc*/, char * /*argv*/[]) {
     return 1;
   }
   Progman::ProgramManager manager(Progman::LoadInstalledPrograms(),
-                                  {app.GetFont(), app.GetIconFont()});
+                                  {app.GetFont(), app.GetLightFont(),
+                                   app.GetControlFont()});
   app.SetOnThemeChanged(
       std::bind_front(&Progman::ProgramManager::Layout, &manager));
   manager.SetOnExit(std::bind_front(&App::Application::Quit, &app));

@@ -24,12 +24,14 @@ class WindowManager;
 // add it to one of them, or add a panel.
 class ControlsDemo {
 public:
-  // The window goes into `root`, hidden, drawing into `surface`. `light` is
-  // the font for icons.
+  // The window goes into `root`, hidden, drawing into `surface`. `font` is
+  // for titles and menus, `light` for list and icon views, and `control` for
+  // the other controls.
   ControlsDemo(Draw::Controls::Control &root, WindowManager &windows,
                std::unique_ptr<Draw::Surface> surface,
                std::shared_ptr<Draw::Text::Font> font,
-               std::shared_ptr<Draw::Text::Font> light);
+               std::shared_ptr<Draw::Text::Font> light,
+               std::shared_ptr<Draw::Text::Font> control);
   // The callbacks hold a pointer to us.
   ControlsDemo(const ControlsDemo &) = delete;
   ControlsDemo &operator=(const ControlsDemo &) = delete;

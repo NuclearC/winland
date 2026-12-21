@@ -18,10 +18,12 @@ class WindowManager;
 // client's.
 class WelcomeWindow {
 public:
-  // Shows the window centered in `root`, drawing into `surface`.
+  // Shows the window centered in `root`, drawing into `surface`. `font` is
+  // for the title, `control_font` for what is inside.
   WelcomeWindow(Draw::Controls::Control &root, WindowManager &windows,
                 std::unique_ptr<Draw::Surface> surface,
-                std::shared_ptr<Draw::Text::Font> font);
+                std::shared_ptr<Draw::Text::Font> font,
+                std::shared_ptr<Draw::Text::Font> control_font);
   // The callbacks hold a pointer to us.
   WelcomeWindow(const WelcomeWindow &) = delete;
   WelcomeWindow &operator=(const WelcomeWindow &) = delete;

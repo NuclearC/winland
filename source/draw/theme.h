@@ -41,7 +41,7 @@ struct Theme {
   // Paths of font files with sizes of their own, such as .fon; the first size
   // is used. Controls::ThemeFonts loads them.
   std::string font = Util::GetResourcePath("./resources/fonts/vgasys.fon");
-  std::string light_font = // of icons
+  std::string light_font = // inside windows, and of icons
       Util::GetResourcePath("./resources/fonts/sserife.fon");
 
   // ---- Controls ------------------------------------------------------------

@@ -54,7 +54,7 @@ namespace NC::Winland::App {
 //     file.AddItem("E&xit", [&] { app.Quit(); });
 //
 //     Controls::Label label("Hello, world");
-//     label.SetFont(app.GetFont());
+//     label.SetFont(app.GetControlFont());
 //     view.SetContent(label);
 //     app.Run(view);
 //   }
@@ -76,13 +76,19 @@ public:
   bool Init(const std::string &name, const std::string &id);
 
   // The theme's fonts. Controls that have them get the new ones when the theme
-  // changes.
+  // changes. The normal one is for what is around the content: window titles,
+  // menu bars and menus.
   const std::shared_ptr<Draw::Text::Font> &GetFont() const {
     return fonts_.GetNormal();
   }
-  // For the labels of icons.
-  const std::shared_ptr<Draw::Text::Font> &GetIconFont() const {
+  // For the items of list and icon views.
+  const std::shared_ptr<Draw::Text::Font> &GetLightFont() const {
     return fonts_.GetLight();
+  }
+  // The light one made bold, for the other controls inside: labels, buttons,
+  // edit boxes, and so dialogs.
+  const std::shared_ptr<Draw::Text::Font> &GetControlFont() const {
+    return fonts_.GetLightBold();
   }
   ShellClient &GetShell() { return shell_; }
 

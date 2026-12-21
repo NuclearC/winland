@@ -36,13 +36,16 @@ fs::path Normalize(const fs::path &path) {
 
 // ---- FolderView ------------------------------------------------------------
 
-FolderView::FolderView(std::shared_ptr<NC::Winland::Draw::Text::Font> font,
-                       const ViewOptions &options, Callbacks callbacks)
+FolderView::FolderView(
+    std::shared_ptr<NC::Winland::Draw::Text::Font> font,
+    std::shared_ptr<NC::Winland::Draw::Text::Font> list_font,
+    const ViewOptions &options, Callbacks callbacks)
     : callbacks_(std::move(callbacks)), options_(options), folder_("/") {
   up_.SetText("Up");
   up_.SetOnClick(std::bind_front(&FolderView::GoUp, this));
   address_.SetOnSubmit(std::bind_front(&FolderView::GoToAddress, this));
 
+  list_.SetFont(std::move(list_font)); // the theme's updates replace it
   list_.SetOutlined(false);
   list_.SetOnSelect([this](std::size_t) { callbacks_.changed(); });
   list_.SetOnOpen([this](std::size_t) { OpenSelected(); });
@@ -58,7 +61,7 @@ FolderView::FolderView(std::shared_ptr<NC::Winland::Draw::Text::Font> font,
 
 void FolderView::Layout() {
   for (FontControl *control :
-       std::initializer_list<FontControl *>{&up_, &address_, &list_}) {
+       std::initializer_list<FontControl *>{&up_, &address_}) {
     control->SetFont(GetFont());
   }
   const int height =
@@ -236,14 +239,18 @@ void FolderView::SetOptions(const ViewOptions &options) {
 
 // ---- FolderWindow ----------------------------------------------------------
 
-FolderWindow::FolderWindow(std::shared_ptr<NC::Winland::Draw::Text::Font> font,
-                           const ViewOptions &options,
+FolderWindow::FolderWindow(
+    std::shared_ptr<NC::Winland::Draw::Text::Font> font,
+    std::shared_ptr<NC::Winland::Draw::Text::Font> control_font,
+    std::shared_ptr<NC::Winland::Draw::Text::Font> list_font,
+    const ViewOptions &options,
                            FolderView::Callbacks callbacks)
     // No minimizing: windows are open, or gone.
     : frame_(Controls::FrameFlags(Controls::FrameFlag::kResizable) |
              Controls::FrameFlag::kMenu | Controls::FrameFlag::kMaximizeBox |
              Controls::FrameFlag::kMovable | Controls::FrameFlag::kChild),
-      view_(font, options, callbacks) {
+      view_(std::move(control_font), std::move(list_font), options,
+            callbacks) {
   frame_.SetFont(std::move(font));
   view_.SetParent(&frame_);
   frame_.SetOnLayoutChanged([this, changed = std::move(callbacks.changed)] {

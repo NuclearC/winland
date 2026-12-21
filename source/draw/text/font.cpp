@@ -93,10 +93,11 @@ FT_UInt GlyphIndex(FT_Face face, char32_t cp) {
 }
 
 // Loads each glyph of `utf8` into the face's slot with `load_flags` and calls
-// fn(pen_x, slot), pen_x in whole pixels. Returns the final pen position.
+// fn(pen_x, slot), pen_x in whole pixels. Each advance grows by `extra`
+// pixels. Returns the final pen position.
 template <typename Fn>
 int ForEachGlyph(FT_Face face, std::string_view utf8, FT_Int32 load_flags,
-                 Fn &&fn) {
+                 int extra, Fn &&fn) {
   const bool kerning = FT_HAS_KERNING(face);
   FT_Pos pen = 0; // 26.6
   FT_UInt previous = 0;
@@ -118,7 +119,7 @@ int ForEachGlyph(FT_Face face, std::string_view utf8, FT_Int32 load_flags,
       continue;
     }
     fn(RoundPixels(pen), face->glyph);
-    pen += face->glyph->advance.x;
+    pen += face->glyph->advance.x + extra * 64;
   }
   return RoundPixels(pen);
 }
@@ -238,12 +239,22 @@ int Font::CountFaces(const std::string &path) {
 }
 
 Font::Font(std::shared_ptr<FT_LibraryRec_> library, FT_FaceRec_ *face,
-           int pixel_size)
-    : library_(std::move(library)), face_(face), pixel_size_(pixel_size) {
+           int pixel_size, int bold_x, int bold_y)
+    : library_(std::move(library)), face_(face), pixel_size_(pixel_size),
+      bold_x_(bold_x), bold_y_(bold_y) {
   const FT_Size_Metrics &m = face_->size->metrics;
   ascent_ = CeilPixels(m.ascender);
-  descent_ = CeilPixels(-m.descender);
-  line_height_ = CeilPixels(m.height);
+  descent_ = CeilPixels(-m.descender) + bold_y_; // the copies below
+  line_height_ = CeilPixels(m.height) + bold_y_;
+}
+
+std::shared_ptr<Font> Font::MakeBold(int x, int y) const {
+  // Each Font lets go of its reference to the face.
+  if (FT_Reference_Face(face_) != 0) {
+    return nullptr;
+  }
+  return std::shared_ptr<Font>(
+      new Font(library_, face_, pixel_size_, std::max(0, x), std::max(0, y)));
 }
 
 Font::~Font() {
@@ -252,17 +263,19 @@ Font::~Font() {
 }
 
 int Font::MeasureWidth(std::string_view utf8) const {
-  return ForEachGlyph(face_, utf8, FT_LOAD_DEFAULT, [](int, FT_GlyphSlot) {});
+  return ForEachGlyph(face_, utf8, FT_LOAD_DEFAULT, bold_x_,
+                      [](int, FT_GlyphSlot) {});
 }
 
 RenderedText Font::Render(std::string_view utf8) const {
   // Pass 1: find how far the ink reaches either side of the pen's travel.
   int left = 0, right = 0;
-  const int advance =
-      ForEachGlyph(face_, utf8, FT_LOAD_DEFAULT, [&](int pen, FT_GlyphSlot g) {
+  const int advance = ForEachGlyph(
+      face_, utf8, FT_LOAD_DEFAULT, bold_x_, [&](int pen, FT_GlyphSlot g) {
         const FT_Glyph_Metrics &m = g->metrics;
         left = std::min(left, pen + static_cast<int>(m.horiBearingX >> 6));
-        right = std::max(right, pen + CeilPixels(m.horiBearingX + m.width));
+        right = std::max(right, pen + CeilPixels(m.horiBearingX + m.width) +
+                                    bold_x_);
       });
   right = std::max(right, advance);
 
@@ -274,11 +287,18 @@ RenderedText Font::Render(std::string_view utf8) const {
     return out;
   }
 
-  // Pass 2: render each glyph and add it to the mask.
-  ForEachGlyph(face_, utf8, FT_LOAD_RENDER, [&](int pen, FT_GlyphSlot g) {
-    BlitGlyph(g->bitmap, out.mask, out.origin_x + pen + g->bitmap_left,
-              out.baseline - g->bitmap_top);
-  });
+  // Pass 2: render each glyph and add it to the mask, with its copies when
+  // bold (the mask keeps the most coverage: an OR for bitmap fonts).
+  ForEachGlyph(
+      face_, utf8, FT_LOAD_RENDER, bold_x_, [&](int pen, FT_GlyphSlot g) {
+        const int x = out.origin_x + pen + g->bitmap_left;
+        const int y = out.baseline - g->bitmap_top;
+        for (int dy = 0; dy <= bold_y_; ++dy) {
+          for (int dx = 0; dx <= bold_x_; ++dx) {
+            BlitGlyph(g->bitmap, out.mask, x + dx, y + dy);
+          }
+        }
+      });
   return out;
 }
 

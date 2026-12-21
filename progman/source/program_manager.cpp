@@ -37,9 +37,9 @@ ProgramManager::ProgramManager(
     std::vector<ProgramList> lists,
     std::vector<std::shared_ptr<NC::Winland::Draw::Text::Font>> fonts)
     : fonts_(std::move(fonts)), area_(menu_bar_, GetIcon(kGroupIcon)),
-      run_dialog_(fonts_.front()),
+      run_dialog_(fonts_[2]),
       about_dialog_("Program Manager", "The shell of Winland",
-                    GetIcon("PROGM001.PNG"), fonts_.front()) {
+                    GetIcon("PROGM001.PNG"), fonts_[2]) {
   menu_bar_.SetFont(fonts_.front());
   menu_bar_.SetParent(this);
   area_.SetFont(fonts_.front());

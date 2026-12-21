@@ -97,14 +97,14 @@ void Application::OpenDialog(std::unique_ptr<Controls::Dialog> dialog) {
 
 void Application::ShowMessage(const std::string &title,
                               const std::vector<std::string> &lines) {
-  OpenDialog(std::make_unique<MessageDialog>(title, lines, GetFont(),
+  OpenDialog(std::make_unique<MessageDialog>(title, lines, GetControlFont(),
                                              MessageDialog::Buttons::kOk));
 }
 
 void Application::Confirm(const std::string &title,
                           const std::vector<std::string> &lines,
                           std::function<void()> on_ok) {
-  OpenDialog(std::make_unique<MessageDialog>(title, lines, GetFont(),
+  OpenDialog(std::make_unique<MessageDialog>(title, lines, GetControlFont(),
                                              MessageDialog::Buttons::kOkCancel,
                                              std::move(on_ok)));
 }

@@ -26,6 +26,8 @@ namespace Progman {
 // Doesn't know about SDL: give it a size, input and a canvas to paint on.
 class ProgramManager : public NC::Winland::Draw::Controls::Control {
 public:
+  // `fonts`: the normal one (titles, menus), the light one (icons), and the
+  // control one (dialogs).
   ProgramManager(
       std::vector<ProgramList> lists,
       std::vector<std::shared_ptr<NC::Winland::Draw::Text::Font>> fonts);

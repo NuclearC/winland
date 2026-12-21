@@ -41,6 +41,14 @@ public:
   // is a face of its own.
   static int CountFaces(const std::string &path);
 
+  // The same face and size made bold by hand: each glyph is drawn again
+  // `x` pixels to the right and `y` down (and both), so its strokes are
+  // that much thicker, and each advance grows by `x`. The line grows by `y`
+  // at the bottom. Shares the face with this one.
+  std::shared_ptr<Font> MakeBold(int x = 1, int y = 1) const;
+  int GetBoldX() const { return bold_x_; }
+  int GetBoldY() const { return bold_y_; }
+
   Font(const Font &) = delete;
   Font &operator=(const Font &) = delete;
   ~Font();
@@ -62,12 +70,13 @@ public:
 
 private:
   Font(std::shared_ptr<FT_LibraryRec_> library, FT_FaceRec_ *face,
-       int pixel_size);
+       int pixel_size, int bold_x = 0, int bold_y = 0);
 
   // Keeps FreeType alive for as long as any face uses it.
   std::shared_ptr<FT_LibraryRec_> library_;
   FT_FaceRec_ *face_;
   int pixel_size_;
+  int bold_x_, bold_y_; // see MakeBold; 0 for neither
   int ascent_, descent_, line_height_;
 };
 

@@ -97,7 +97,8 @@ void Shell::Build() {
   task_switcher_ =
       std::make_unique<TaskSwitcher>(root_, *windows_, fonts_.GetNormal());
   welcome_ = std::make_unique<WelcomeWindow>(root_, *windows_, CreateSurface(),
-                                             fonts_.GetNormal());
+                                             fonts_.GetNormal(),
+                                             fonts_.GetLightBold());
   BuildLabel();
 }
 
@@ -151,7 +152,8 @@ void Shell::OpenControlsDemo() {
   if (!controls_demo_) {
     controls_demo_ =
         std::make_unique<ControlsDemo>(root_, *windows_, CreateSurface(),
-                                       fonts_.GetNormal(), fonts_.GetLight());
+                                       fonts_.GetNormal(), fonts_.GetLight(),
+                                       fonts_.GetLightBold());
   }
   controls_demo_->Open();
 }

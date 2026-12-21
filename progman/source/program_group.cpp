@@ -21,7 +21,7 @@ ProgramGroup::ProgramGroup(
 
   menu_.SetFont(fonts.front());
   BuildMenu();
-  view_.SetFont(std::move(fonts.back()));
+  view_.SetFont(std::move(fonts[1]));
   scroll_.SetParent(&frame_);
   scroll_.SetContent(view_);
   for (const Program &program : programs_) {

@@ -41,7 +41,9 @@ public:
     std::function<void(const std::vector<std::string> &lines)> error;
   };
 
+  // `font` is for the controls, `list_font` for the files.
   FolderView(std::shared_ptr<NC::Winland::Draw::Text::Font> font,
+             std::shared_ptr<NC::Winland::Draw::Text::Font> list_font,
              const ViewOptions &options, Callbacks callbacks);
 
   // ---- The folder ----------------------------------------------------------
@@ -108,7 +110,11 @@ private:
 // MdiArea.
 class FolderWindow {
 public:
+  // `font` is for the title and the window's menu, `control_font` for the
+  // controls inside, and `list_font` for the files.
   FolderWindow(std::shared_ptr<NC::Winland::Draw::Text::Font> font,
+               std::shared_ptr<NC::Winland::Draw::Text::Font> control_font,
+               std::shared_ptr<NC::Winland::Draw::Text::Font> list_font,
                const ViewOptions &options, FolderView::Callbacks callbacks);
   FolderWindow(const FolderWindow &) = delete;
   FolderWindow &operator=(const FolderWindow &) = delete;

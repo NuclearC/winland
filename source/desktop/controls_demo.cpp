@@ -30,6 +30,11 @@ using namespace Draw::Controls;
 
 using Draw::Rectangle;
 using FontPtr = std::shared_ptr<Draw::Text::Font>;
+// The normal font for titles and menus, the light one for list and icon
+// views, and the light one made bold for the other controls.
+struct Fonts {
+  FontPtr normal, light, control;
+};
 // Shows a text in the status line.
 using Status = std::function<void(std::string)>;
 
@@ -72,9 +77,10 @@ std::vector<std::string> ListFontFiles() {
 class DemoPanel {
 public:
   DemoPanel(FrameFlags flags, std::string title, Point position, Size client,
-            FontPtr font)
-      : font_(std::move(font)), frame_(flags) {
-    frame_.SetFont(font_);
+            Fonts fonts)
+      : font_(std::move(fonts.control)), list_font_(std::move(fonts.light)),
+        menu_font_(std::move(fonts.normal)), frame_(flags) {
+    frame_.SetFont(menu_font_);
     frame_.SetText(std::move(title));
     frame_.SetBounds(position, frame_.GetSizeForClient(client));
   }
@@ -110,8 +116,10 @@ protected:
     Add(edit, x, y, width, edit.GetPreferredSize({}).height);
   }
 
-  FontPtr font_;
-  Frame frame_; // before what is in it
+  FontPtr font_;      // for the controls
+  FontPtr list_font_; // for list and icon views
+  FontPtr menu_font_; // for the title and menus
+  Frame frame_;       // before what is in it
 };
 
 namespace {
@@ -119,9 +127,9 @@ namespace {
 // Labels, buttons, edit boxes, an image, and scroll bars on their own.
 class BasicsPanel : public DemoPanel {
 public:
-  BasicsPanel(FontPtr font, Status status)
+  BasicsPanel(Fonts fonts, Status status)
       : DemoPanel(kPanelFlags, "Basic controls", {10, 10}, {390, 296},
-                  std::move(font)),
+                  std::move(fonts)),
         status_(std::move(status)), picture_(LoadIcon("PROGM001")) {
     AddLabels();
     AddButtons();
@@ -231,14 +239,15 @@ private:
 // An icon view in a scroll view, with a context menu on the icons.
 class IconsPanel : public DemoPanel {
 public:
-  IconsPanel(FontPtr font, FontPtr light, Status status)
-      : DemoPanel(kPanelFlags, "Icons", {420, 10}, {260, 200}, std::move(font)),
+  IconsPanel(Fonts fonts, Status status)
+      : DemoPanel(kPanelFlags, "Icons", {420, 10}, {260, 200},
+                  std::move(fonts)),
         status_(std::move(status)) {
-    view_.SetFont(std::move(light));
+    view_.SetFont(list_font_);
     scroll_.SetParent(&frame_);
     scroll_.SetContent(view_);
 
-    menu_.SetFont(font_);
+    menu_.SetFont(menu_font_);
     menu_.AddItem("&Remove", std::bind_front(&IconsPanel::RemoveSelected, this))
         .SetShortcutText("a shortcut");
     menu_.AddSeparator();
@@ -293,10 +302,10 @@ private:
 // A list, with buttons to change it and one that is disabled.
 class ListPanel : public DemoPanel {
 public:
-  ListPanel(FontPtr font, Status status)
-      : DemoPanel(kPanelFlags, "List", {380, 60}, {310, 232}, std::move(font)),
+  ListPanel(Fonts fonts, Status status)
+      : DemoPanel(kPanelFlags, "List", {380, 60}, {310, 232}, std::move(fonts)),
         status_(std::move(status)) {
-    list_.SetFont(font_);
+    list_.SetFont(list_font_);
     list_.SetItems({"Argyle", "Bricks", "Scales", "Stars", "Tartan", "Weave",
                     "Zigzag",
                     "A text too long for the list, so it scrolls sideways"});
@@ -320,10 +329,10 @@ public:
               std::bind_front(&ListPanel::RemoveSelected, this));
     AddButton(clear_, "Clear", 212, 74, 88, [this] { list_.Clear(); });
 
-    menu_.SetFont(font_);
+    menu_.SetFont(menu_font_);
     menu_.AddItem("&Remove", std::bind_front(&ListPanel::RemoveSelected, this));
 
-    disabled_.SetFont(font_);
+    disabled_.SetFont(list_font_);
     disabled_.SetItems({"Disabled", "list"});
     disabled_.SetEnabled(false);
     Add(disabled_, 10, 172, 190, 50);
@@ -351,11 +360,11 @@ private:
 // to try them on.
 class FontsPanel : public DemoPanel {
 public:
-  FontsPanel(FontPtr font, Status status)
+  FontsPanel(Fonts fonts, Status status)
       : DemoPanel(kPanelFlags, "Fonts", {180, 120}, {310, 270},
-                  std::move(font)),
+                  std::move(fonts)),
         status_(std::move(status)) {
-    files_.SetFont(font_);
+    files_.SetFont(list_font_);
     files_.SetItems(ListFontFiles());
     files_.SetOnSelect(std::bind_front(&FontsPanel::ShowSizes, this));
     files_.SetOnOpen([this](std::size_t) { LoadSelected(); });
@@ -365,7 +374,7 @@ public:
               std::bind_front(&FontsPanel::LoadSelected, this));
 
     AddLabel(sizes_label_, "Size:", 212, 44, 88);
-    sizes_.SetFont(font_);
+    sizes_.SetFont(list_font_);
     sizes_.SetOnOpen([this](std::size_t) { LoadSelected(); });
     Add(sizes_, 212, 62, 88, 118);
 
@@ -424,9 +433,9 @@ private:
 // A scroll area with controls all over, and frames inside this frame.
 class ScrollPanel : public DemoPanel {
 public:
-  ScrollPanel(FontPtr font, Status status)
+  ScrollPanel(Fonts fonts, Status status)
       : DemoPanel(kPanelFlags, "Scroll area", {60, 200}, {330, 190},
-                  std::move(font)) {
+                  std::move(fonts)) {
     area_.SetParent(&frame_);
     hint_.SetFont(font_);
     hint_.SetText("Drag the frames around, or past the edges");
@@ -478,9 +487,9 @@ private:
 // Text that wraps to the frame's width; resize it to see.
 class TextPanel : public DemoPanel {
 public:
-  explicit TextPanel(FontPtr font)
+  explicit TextPanel(Fonts fonts)
       : DemoPanel(kPanelFlags, "Multiline label", {240, 30}, {260, 180},
-                  std::move(font)) {
+                  std::move(fonts)) {
     text_.SetFont(font_);
     text_.SetText("This text is wrapped between words to the width of the "
                   "frame. Make the frame narrower or wider to see it "
@@ -525,10 +534,10 @@ private:
 // A frame that looks like a dialog. It doesn't keep input from the others.
 class DialogPanel : public DemoPanel {
 public:
-  explicit DialogPanel(FontPtr font)
+  explicit DialogPanel(Fonts fonts)
       : DemoPanel(FrameFlags(FrameFlag::kModal) | FrameFlag::kMenu |
                       FrameFlag::kMovable | FrameFlag::kChild,
-                  "Dialog", {430, 250}, {230, 80}, std::move(font)) {
+                  "Dialog", {430, 250}, {230, 80}, std::move(fonts)) {
     AddLabel(text_, "A frame with the modal border", 10, 12, 210);
     text_.SetAlign(TextAlign::kCenter);
     AddButton(ok_, "OK", 79, 44, 72,
@@ -547,7 +556,7 @@ private:
 
 ControlsDemo::ControlsDemo(Control &root, WindowManager &windows,
                            std::unique_ptr<Draw::Surface> surface, FontPtr font,
-                           FontPtr light)
+                           FontPtr light, FontPtr control)
     : windows_(windows), frame_(SW_NORMAL) {
   frame_.SetVisible(false);
   frame_.SetFont(font);
@@ -562,7 +571,7 @@ ControlsDemo::ControlsDemo(Control &root, WindowManager &windows,
 
   menu_bar_.SetFont(font);
   menu_bar_.SetParent(&frame_);
-  status_.SetFont(font);
+  status_.SetFont(control);
   status_.SetText("Ready");
   status_.SetBackground(Draw::RGB8(0xc0, 0xc0, 0xc0));
   status_.SetParent(&frame_);
@@ -572,7 +581,8 @@ ControlsDemo::ControlsDemo(Control &root, WindowManager &windows,
   Layout();
 
   const Status status = std::bind_front(&ControlsDemo::SetStatus, this);
-  auto icons = std::make_unique<IconsPanel>(font, light, status);
+  const Fonts fonts{font, light, control};
+  auto icons = std::make_unique<IconsPanel>(fonts, status);
 
   Menu &file = menu_bar_.AddMenu("&File");
   file.AddItem("&Close", std::bind_front(&Frame::RequestClose, &frame_))
@@ -609,12 +619,12 @@ ControlsDemo::ControlsDemo(Control &root, WindowManager &windows,
   menu_bar_.SetMenuEnabled(menu_bar_.GetMenuCount() - 1, false);
 
   AddPanel(std::move(icons), window);
-  AddPanel(std::make_unique<DialogPanel>(font), window);
-  AddPanel(std::make_unique<ScrollPanel>(font, status), window);
-  AddPanel(std::make_unique<ListPanel>(font, status), window);
-  AddPanel(std::make_unique<TextPanel>(font), window);
-  AddPanel(std::make_unique<FontsPanel>(font, status), window);
-  AddPanel(std::make_unique<BasicsPanel>(font, status), window);
+  AddPanel(std::make_unique<DialogPanel>(fonts), window);
+  AddPanel(std::make_unique<ScrollPanel>(fonts, status), window);
+  AddPanel(std::make_unique<ListPanel>(fonts, status), window);
+  AddPanel(std::make_unique<TextPanel>(fonts), window);
+  AddPanel(std::make_unique<FontsPanel>(fonts, status), window);
+  AddPanel(std::make_unique<BasicsPanel>(fonts, status), window);
   ShowPanel(*panels_.back());
 }
 

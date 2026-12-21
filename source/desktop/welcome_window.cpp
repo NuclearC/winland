@@ -13,7 +13,8 @@ using Draw::Controls::FrameFlag;
 WelcomeWindow::WelcomeWindow(Draw::Controls::Control &root,
                              WindowManager &windows,
                              std::unique_ptr<Draw::Surface> surface,
-                             std::shared_ptr<Draw::Text::Font> font)
+                             std::shared_ptr<Draw::Text::Font> font,
+                             std::shared_ptr<Draw::Text::Font> control_font)
     : windows_(windows),
       frame_(FrameFlag::kMovable | FrameFlag::kMenu | FrameFlag::kMinimizeBox) {
   frame_.SetParent(&root);
@@ -28,13 +29,13 @@ WelcomeWindow::WelcomeWindow(Draw::Controls::Control &root,
   frame_.SetSurface(std::move(surface));
 
   button_.SetParent(&frame_);
-  button_.SetFont(font);
+  button_.SetFont(control_font);
   button_.SetText("OK");
   button_.SetBounds({260 - 85, 110 - 35}, {75, 25});
   button_.SetOnClick(std::bind_front(&WelcomeWindow::OnOkClicked, this));
 
   label_.SetParent(&frame_);
-  label_.SetFont(font);
+  label_.SetFont(std::move(control_font));
   label_.SetText("Welcome to (vibecoded) Winland!");
   Layout();
 

@@ -20,9 +20,15 @@ public:
   // stays, or at first the default theme's. False if there isn't even that.
   bool Update();
 
+  // For window titles, menu bars and menus.
   const std::shared_ptr<Text::Font> &GetNormal() const { return normal_.font; }
-  // For icons.
+  // For the items of list and icon views.
   const std::shared_ptr<Text::Font> &GetLight() const { return light_.font; }
+  // The light one made bold: for the other controls inside windows, e.g.
+  // labels, buttons and edit boxes.
+  const std::shared_ptr<Text::Font> &GetLightBold() const {
+    return light_bold_;
+  }
 
 private:
   struct Slot {
@@ -34,6 +40,8 @@ private:
 
   // Never the same object, even for the same file: they may part later.
   Slot normal_, light_;
+  std::shared_ptr<Text::Font> light_bold_; // made from light_
+
 };
 
 } // namespace NC::Winland::Draw::Controls

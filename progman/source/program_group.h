@@ -19,6 +19,7 @@ namespace Progman {
 // click on one starts it.
 class ProgramGroup {
 public:
+  // `fonts` as ProgramManager's.
   ProgramGroup(
       ProgramList list,
       std::vector<std::shared_ptr<NC::Winland::Draw::Text::Font>> fonts);

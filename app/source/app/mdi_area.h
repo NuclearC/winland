@@ -26,7 +26,7 @@ namespace NC::Winland::App {
 //
 //   MdiArea area(menu_bar, GetIcon("PROGM004.PNG"));
 //   area.SetFont(app.GetFont());
-//   area.SetIconFont(app.GetIconFont());
+//   area.SetIconFont(app.GetLightFont());
 //   Frame frame(Controls::SW_NORMAL | Controls::FrameFlag::kChild);
 //   area.Add(frame);
 //

@@ -80,6 +80,7 @@ private:
   void AskRename();
   void TrashSelected();
   void AskDelete();
+  void ShowProperties();
   void KeepForPaste(bool cut);
   void Paste();
   void ShowAbout();

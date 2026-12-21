@@ -5,6 +5,7 @@
 #include "app/launch.h"
 #include "draw/theme.h"
 #include "name_dialog.h"
+#include "properties_dialog.h"
 
 #include <xkbcommon/xkbcommon-keysyms.h>
 
@@ -72,6 +73,9 @@ FileManager::FileManager(App::Application &app, App::Window &window,
   OpenWindow(folder);
   watch_timer_.Start(kWatchInterval);
   window.SetOnCloseRequested(std::bind_front(&FileManager::Exit, this));
+  // The status line's height depends on the control font, which may change
+  // alone.
+  app.SetOnThemeChanged([this] { OnResized(); });
 }
 
 // ---- Menus -----------------------------------------------------------------
@@ -109,6 +113,10 @@ void FileManager::BuildMenus() {
   MenuItem &remove = AddItem(file, "&Delete Permanently...",
                              {KeyModifier::kShift, XKB_KEY_Delete},
                              command(&FileManager::AskDelete));
+  file.AddSeparator();
+  MenuItem &properties =
+      AddItem(file, "Propert&ies...", {KeyModifier::kAlt, XKB_KEY_Return},
+              command(&FileManager::ShowProperties));
   file.AddSeparator();
   file.AddItem("E&xit", command(&FileManager::Exit));
 
@@ -167,7 +175,7 @@ void FileManager::BuildMenus() {
   view_items_ = {&terminal,    name_item_, size_item_, date_item_,
                  hidden_item_, &up,        &address};
   folder_items_ = {&open_window};
-  selection_items_ = {&open, &copy};
+  selection_items_ = {&open, &copy, &properties};
   selection_change_items_ = {&rename, &trash, &remove, &cut};
   change_items_ = {&new_folder};
   paste_items_ = {&paste};
@@ -189,6 +197,11 @@ void FileManager::BuildContextMenus() {
       "&Rename...", std::bind_front(&FileManager::AskRename, this)));
   selection_change_items_.push_back(&file_menu_.AddItem(
       "&Move to Trash", std::bind_front(&FileManager::TrashSelected, this)));
+  file_menu_.AddSeparator();
+  file_menu_
+      .AddItem("Propert&ies...",
+               std::bind_front(&FileManager::ShowProperties, this))
+      .SetShortcutText("Alt+Enter");
 
   change_items_.push_back(&folder_menu_.AddItem(
       "&New Folder...", std::bind_front(&FileManager::AskNewFolder, this)));
@@ -204,12 +217,15 @@ void FileManager::BuildContextMenus() {
 
 void FileManager::LayoutContent(Rectangle const &area) {
   for (Controls::FontControl *control :
-       std::initializer_list<Controls::FontControl *>{
-           &area_, &status_, &file_menu_, &folder_menu_}) {
+       std::initializer_list<Controls::FontControl *>{&area_, &file_menu_,
+                                                      &folder_menu_}) {
     control->SetFont(GetFont());
   }
+  const auto &status_font = app_.GetControlFont();
+  status_.SetFont(status_font);
 
-  const int status_height = GetLineHeight() + 4;
+  const int status_height =
+      (status_font ? status_font->GetLineHeight() : 0) + 4;
   status_top_ = area.y + area.height - status_height - 1;
   area_.SetBounds(
       Controls::MakeRect(0, area.y, area.width, status_top_ - area.y));
@@ -250,7 +266,7 @@ void FileManager::OpenWindow(const fs::path &folder) {
   const FolderView *active = GetActiveView();
   const ViewOptions options = active ? active->GetOptions() : ViewOptions();
   auto &window = *windows_.emplace_back(std::make_unique<FolderWindow>(
-      app_.GetFont(), options,
+      app_.GetFont(), app_.GetControlFont(), app_.GetLightFont(), options,
       FolderView::Callbacks{
           .changed = std::bind_front(&FileManager::Update, this),
           .open_file = std::bind_front(&FileManager::OpenFile, this),
@@ -461,7 +477,7 @@ void FileManager::AskNewFolder() {
     return;
   }
   app_.OpenDialog(std::make_unique<NameDialog>(
-      "New Folder", "New Folder", false, GetFont(),
+      "New Folder", "New Folder", false, app_.GetControlFont(),
       [this, parent = active->GetFolder()](const std::string &name) {
         Finish("Can't make the folder", MakeFolder(parent, name));
       }));
@@ -470,7 +486,8 @@ void FileManager::AskNewFolder() {
 void FileManager::AskRename() {
   if (const Entry *selected = GetSelected()) {
     app_.OpenDialog(std::make_unique<NameDialog>(
-        "Rename", selected->name, !selected->is_folder, GetFont(),
+        "Rename", selected->name, !selected->is_folder,
+        app_.GetControlFont(),
         [this, path = selected->path](const std::string &name) {
           Finish("Can't rename " + Shorten(path.filename().string()),
                  Rename(path, name));
@@ -505,6 +522,13 @@ void FileManager::AskDelete() {
   }
 }
 
+void FileManager::ShowProperties() {
+  if (const Entry *selected = GetSelected()) {
+    app_.OpenDialog(std::make_unique<PropertiesDialog>(selected->path,
+                                                       app_.GetControlFont()));
+  }
+}
+
 void FileManager::KeepForPaste(bool cut) {
   if (const Entry *selected = GetSelected()) {
     kept_ = selected->path;
@@ -535,7 +559,7 @@ void FileManager::Paste() {
 void FileManager::ShowAbout() {
   app_.OpenDialog(std::make_unique<App::AboutDialog>(
       "File Manager", "Files and folders of Winland",
-      App::GetIcon("WINFI001.PNG"), GetFont()));
+      App::GetIcon("WINFI001.PNG"), app_.GetControlFont()));
 }
 
 void FileManager::Exit() {

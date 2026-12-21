@@ -13,8 +13,19 @@ bool ThemeFonts::Update() {
   const Theme &theme = Theme::Get();
   const Theme defaults;
   const bool has_normal = UpdateSlot(normal_, theme.font, defaults.font);
+  const auto old_light = light_.font;
   const bool has_light =
       UpdateSlot(light_, theme.light_font, defaults.light_font);
+  if (light_.font && light_.font != old_light) {
+    auto bold = light_.font->MakeBold(1, 0);
+    if (!bold) {
+      bold = light_.font; // better than none
+    }
+    const auto old = std::exchange(light_bold_, std::move(bold));
+    if (old) {
+      FontControl::ReplaceFont(old, light_bold_);
+    }
+  }
   return has_normal && has_light;
 }
 

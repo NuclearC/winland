@@ -29,6 +29,11 @@ std::expected<std::vector<Entry>, std::string>
 ReadFolder(const std::filesystem::path &folder, bool show_hidden,
            SortBy sort_by);
 
+// E.g. "1.2 MB", or "312 bytes".
+std::string FormatSize(std::uintmax_t size);
+// Local time, e.g. "2026-12-20 14:03"; empty if it can't be.
+std::string FormatTime(std::int64_t seconds);
+
 // E.g. "report.txt    1.2 MB    2026-12-20 14:03".
 std::string Describe(const Entry &entry);
 
