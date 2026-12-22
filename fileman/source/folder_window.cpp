@@ -1,6 +1,7 @@
 #include "folder_window.h"
 
 #include "draw/controls/keys.h"
+#include "draw/controls/small_icons.h"
 #include "draw/theme.h"
 
 #include <xkbcommon/xkbcommon-keysyms.h>
@@ -8,6 +9,7 @@
 #include <algorithm>
 #include <cstdlib>
 #include <initializer_list>
+#include <memory>
 #include <system_error>
 #include <utility>
 
@@ -23,6 +25,9 @@ namespace {
 
 constexpr int kGap = 4; // around the controls in the bar at the top
 constexpr int kUpWidth = 48;
+
+// The list's columns, in this order.
+enum Column : std::size_t { kNameColumn, kSizeColumn, kDateColumn };
 
 // Without "..", double slashes, or one at the end.
 fs::path Normalize(const fs::path &path) {
@@ -47,6 +52,12 @@ FolderView::FolderView(
 
   list_.SetFont(std::move(list_font)); // the theme's updates replace it
   list_.SetOutlined(false);
+  list_.SetColumns({
+      {.title = "Name"},
+      {.title = "Size", .align = Controls::CellAlign::kRight},
+      {.title = "Modified"},
+  });
+  list_.SetOnColumnClick([this](std::size_t column) { SortByColumn(column); });
   list_.SetOnSelect([this](std::size_t) { callbacks_.changed(); });
   list_.SetOnOpen([this](std::size_t) { OpenSelected(); });
   list_.SetOnMenu(
@@ -194,12 +205,21 @@ void FolderView::NoteFolderTime() {
 // ---- The files -------------------------------------------------------------
 
 void FolderView::ShowEntries(const fs::path &select) {
-  std::vector<std::string> names;
-  names.reserve(entries_.size());
+  namespace SmallIcons = Controls::SmallIcons;
+  std::vector<Controls::ListRow> rows;
+  rows.reserve(entries_.size());
   for (const Entry &entry : entries_) {
-    names.push_back(entry.is_folder ? entry.name + "/" : entry.name);
+    auto icon = entry.is_folder    ? SmallIcons::Folder()
+                : entry.is_program ? SmallIcons::Program()
+                                   : SmallIcons::Document();
+    rows.push_back({
+        std::make_shared<Controls::IconTextCell>(std::move(icon), entry.name),
+        Controls::MakeTextCell(entry.is_folder ? "" : FormatSize(entry.size)),
+        Controls::MakeTextCell(entry.modified ? FormatTime(entry.modified)
+                                              : ""),
+    });
   }
-  list_.SetItems(std::move(names));
+  list_.SetRows(std::move(rows));
 
   const auto it = std::ranges::find(entries_, select, &Entry::path);
   if (it != entries_.end()) {
@@ -223,6 +243,24 @@ void FolderView::OpenSelected() {
       callbacks_.open_file(entry);
     }
   }
+}
+
+void FolderView::SortByColumn(std::size_t column) {
+  ViewOptions options = options_;
+  switch (column) {
+  case kNameColumn:
+    options.sort_by = SortBy::kName;
+    break;
+  case kSizeColumn:
+    options.sort_by = SortBy::kSize;
+    break;
+  case kDateColumn:
+    options.sort_by = SortBy::kDate;
+    break;
+  default:
+    return;
+  }
+  SetOptions(options);
 }
 
 void FolderView::SetOptions(const ViewOptions &options) {

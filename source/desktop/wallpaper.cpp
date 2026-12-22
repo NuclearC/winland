@@ -1,6 +1,6 @@
 #include "wallpaper.h"
 
-#include "draw/png_image.h"
+#include "draw/image_file.h"
 #include "draw/scale.h"
 
 #include <algorithm>
@@ -14,9 +14,9 @@ using Draw::Canvas;
 using Draw::WallpaperMode;
 
 void Wallpaper::Load(const std::string &path, WallpaperMode mode) {
-  picture_ = path.empty() ? nullptr : Draw::LoadPng(path);
+  picture_ = path.empty() ? nullptr : Draw::LoadImageFile(path);
   if (!picture_ && !path.empty()) {
-    std::println(stderr, "can't load wallpaper {} (it has to be a PNG)", path);
+    std::println(stderr, "can't load wallpaper {}", path);
   }
   mode_ = mode;
   composed_ = Buffer();
@@ -56,6 +56,9 @@ void Wallpaper::Compose() {
   case WallpaperMode::kFill:
     DrawFilled(cv);
     break;
+  case WallpaperMode::kFillUncut:
+    DrawFilledUncut(cv);
+    break;
   }
 }
 
@@ -81,6 +84,24 @@ void Wallpaper::DrawStretched(Canvas &cv) const {
   cv.DrawBuffer(
       Draw::ScaleBuffer(*picture_, all, GetSize().width, GetSize().height), 0,
       0);
+}
+
+void Wallpaper::DrawFilledUncut(Draw::Canvas &cv) const {
+  const int width = GetSize().width, height = GetSize().height;
+  const double picture_width = picture_->GetWidth();
+  const double picture_height = picture_->GetHeight();
+  // The whole picture, as big as fits while keeping its shape. The composed
+  // buffer starts transparent, so the desktop colour shows beside it.
+  const double scale =
+      std::min(width / picture_width, height / picture_height);
+  const int scaled_width =
+      std::clamp(static_cast<int>(picture_width * scale + 0.5), 1, width);
+  const int scaled_height =
+      std::clamp(static_cast<int>(picture_height * scale + 0.5), 1, height);
+  const Draw::SourceArea all{0, 0, picture_width, picture_height};
+  cv.DrawBuffer(Draw::ScaleBuffer(*picture_, all, scaled_width, scaled_height),
+                static_cast<int16_t>((width - scaled_width) / 2),
+                static_cast<int16_t>((height - scaled_height) / 2));
 }
 
 void Wallpaper::DrawFilled(Canvas &cv) const {

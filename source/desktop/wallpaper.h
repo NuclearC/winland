@@ -15,7 +15,8 @@ namespace NC::Winland::Desktop {
 // colour shows wherever the picture doesn't. Takes no input.
 class Wallpaper : public Draw::Controls::Control {
 public:
-  // Shows a PNG. With an empty path, or if it can't be read, shows nothing.
+  // Shows a picture: PNG, JPEG, or another kind LoadImageFile reads. With an
+  // empty path, or if it can't be read, shows nothing.
   // Reads the file again even if the path is the same.
   void Load(const std::string &path, Draw::WallpaperMode mode);
 
@@ -31,6 +32,7 @@ private:
   void DrawTiled(Draw::Canvas &cv) const;
   void DrawStretched(Draw::Canvas &cv) const;
   void DrawFilled(Draw::Canvas &cv) const;
+  void DrawFilledUncut(Draw::Canvas &cv) const;
 
   std::shared_ptr<const Draw::Buffer> picture_;
   Draw::WallpaperMode mode_ = Draw::WallpaperMode::kCenter;

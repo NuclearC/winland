@@ -67,6 +67,8 @@ public:
 
   const ViewOptions &GetOptions() const { return options_; }
   void SetOptions(const ViewOptions &options);
+  // Sorts by what is in the list's column: name, size or date.
+  void SortByColumn(std::size_t column);
 
   // ---- Focus ---------------------------------------------------------------
 

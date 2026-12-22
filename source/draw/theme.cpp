@@ -53,12 +53,11 @@ struct ModeEntry {
   WallpaperMode mode;
 };
 
-constexpr ModeEntry kModes[] = {
-    {"center", WallpaperMode::kCenter},
-    {"tile", WallpaperMode::kTile},
-    {"stretch", WallpaperMode::kStretch},
-    {"fill", WallpaperMode::kFill},
-};
+constexpr ModeEntry kModes[] = {{"center", WallpaperMode::kCenter},
+                                {"tile", WallpaperMode::kTile},
+                                {"stretch", WallpaperMode::kStretch},
+                                {"fill", WallpaperMode::kFill},
+                                {"fill_uncut", WallpaperMode::kFillUncut}};
 
 Theme &Current() {
   static Theme theme;
@@ -121,7 +120,8 @@ bool ApplyLine(Theme &theme, std::string_view line) {
   if (name == "wallpaper_mode") {
     return ApplyWallpaperMode(theme, value);
   }
-  return (!value.empty() && theme.SetFont(name, Util::GetResourcePath(std::string(value)))) ||
+  return (!value.empty() &&
+          theme.SetFont(name, Util::GetResourcePath(std::string(value)))) ||
          ApplyColor(theme, name, value);
 }
 

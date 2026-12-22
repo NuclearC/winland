@@ -12,16 +12,17 @@ namespace NC::Winland::Draw {
 
 // How the desktop's wallpaper covers the screen.
 enum class WallpaperMode {
-  kCenter,  // once, at its own size
-  kTile,    // repeated, from the top-left corner
-  kStretch, // scaled to the screen's size, whatever that does to its shape
-  kFill,    // scaled to cover the screen, keeping its shape; cuts edges off
+  kCenter,   // once, at its own size
+  kTile,     // repeated, from the top-left corner
+  kStretch,  // scaled to the screen's size, whatever that does to its shape
+  kFill,     // scaled to cover the screen, keeping its shape; cuts edges off
+  kFillUncut // scaled to fill the screen either vertically or horizontally
 };
 
-// Every colour on screen, the fonts and the wallpaper, in one place, the same for the
-// whole program. It can change while the program runs: read colours with Get()
-// when drawing rather than keeping them; a ThemeColor says which one to use.
-// After changing it, redraw everything (Control::RequestRedrawAll).
+// Every colour on screen, the fonts and the wallpaper, in one place, the same
+// for the whole program. It can change while the program runs: read colours
+// with Get() when drawing rather than keeping them; a ThemeColor says which one
+// to use. After changing it, redraw everything (Control::RequestRedrawAll).
 //
 //   Theme::Load(Util::GetResourcePath("./resources/theme.ini"));
 //   cv.FillRect(Theme::Get().face, bounds);
@@ -33,7 +34,8 @@ struct Theme {
 
   Color desktop = RGB8(0, 0x80, 0x80);
   Color desktop_text = RGB8(0xff, 0xff, 0xff); // labels of the icons on it
-  std::string wallpaper; // path of a PNG, drawn over `desktop`; empty for none
+  // Path of a picture (PNG, JPEG, ...), drawn over `desktop`; empty for none.
+  std::string wallpaper;
   WallpaperMode wallpaper_mode = WallpaperMode::kCenter;
 
   // ---- Fonts ---------------------------------------------------------------

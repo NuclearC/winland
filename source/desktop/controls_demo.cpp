@@ -11,6 +11,7 @@
 #include "draw/controls/multiline_label.h"
 #include "draw/controls/scroll_bar.h"
 #include "draw/controls/scroll_view.h"
+#include "draw/controls/small_icons.h"
 #include "draw/controls/text/ascii.h"
 #include "draw/png_image.h"
 #include "draw/theme.h"
@@ -21,8 +22,12 @@
 #include <cstddef>
 #include <filesystem>
 #include <functional>
+#include <memory>
+#include <string>
+#include <string_view>
 #include <system_error>
 #include <utility>
+#include <vector>
 
 namespace NC::Winland::Desktop {
 
@@ -356,6 +361,127 @@ private:
   Menu menu_;
 };
 
+// A cell of its own: a square of colour, then the colour's name.
+class SwatchCell : public TextCell {
+public:
+  SwatchCell(Draw::Color color, std::string name)
+      : TextCell(std::move(name)), color_(color) {}
+
+  int GetWidth(const FontPtr &font) const override {
+    return kSwatch + kGap + TextCell::GetWidth(font);
+  }
+  void Draw(CellPaint const &paint) const override {
+    const Rectangle &bounds = paint.bounds;
+    const Rectangle swatch =
+        MakeRect(bounds.x, bounds.y + (bounds.height - kSwatch) / 2, kSwatch,
+                 kSwatch);
+    paint.cv.FillRect(color_, swatch);
+    // Outlined in the text's colour, so it shows on the selection too.
+    paint.cv.StrokeRect(paint.text_color, swatch);
+    DrawText(paint, bounds.x + kSwatch + kGap);
+  }
+
+private:
+  static constexpr int kSwatch = 11, kGap = 4;
+  Draw::Color color_;
+};
+
+// A list with columns: icons, sizes on the right, a cell of its own, and
+// sorting by a click on a title.
+class ColumnsPanel : public DemoPanel {
+public:
+  ColumnsPanel(Fonts fonts, Status status)
+      : DemoPanel(kPanelFlags, "Columns", {300, 90}, {360, 220},
+                  std::move(fonts)),
+        status_(std::move(status)) {
+    list_.SetFont(list_font_);
+    list_.SetColumns({
+        {.title = "Name"},
+        {.title = "Size", .width = 64, .align = CellAlign::kRight},
+        {.title = "Colour"},
+    });
+    list_.SetOnColumnClick([this](std::size_t column) {
+      sort_column_ = column;
+      Fill();
+      status_("Sorted by " + list_.GetColumns()[column].title);
+    });
+    list_.SetOnSelect([this](std::size_t index) {
+      status_("Selected " + list_.GetText(index));
+    });
+    list_.SetOnOpen([this](std::size_t index) {
+      status_("Opened " + list_.GetText(index));
+    });
+    Add(list_, 10, 10, 340, 168);
+
+    AddButton(header_, "Hide Header", 10, 186, 110, [this] {
+      header_visible_ = !header_visible_;
+      list_.SetHeaderVisible(header_visible_);
+      header_.SetText(header_visible_ ? "Hide Header" : "Show Header");
+    });
+    AddButton(fit_, "Fit Columns", 128, 186, 110, [this] {
+      for (std::size_t i = 0; i < list_.GetColumns().size(); ++i) {
+        list_.SetColumnWidth(i, 0);
+      }
+    });
+
+    Fill();
+    list_.Focus();
+  }
+
+private:
+  struct File {
+    std::string name;
+    int size; // KB; negative for folders
+    const char *colour;
+    Draw::Color color;
+  };
+
+  void Fill() {
+    std::vector<File> files = {
+        {"Documents", -1, "Yellow", Draw::RGB8(0xff, 0xff, 0)},
+        {"Pictures", -1, "Teal", Draw::RGB8(0, 0x80, 0x80)},
+        {"readme.txt", 2, "White", Draw::RGB8(0xff, 0xff, 0xff)},
+        {"report.doc", 148, "Blue", Draw::RGB8(0, 0, 0xff)},
+        {"setup.exe", 1024, "Red", Draw::RGB8(0xff, 0, 0)},
+        {"notes.txt", 7, "Green", Draw::RGB8(0, 0x80, 0)},
+        {"calc.exe", 96, "Grey", Draw::RGB8(0x80, 0x80, 0x80)},
+        {"A file with a name too long for its column.txt", 12, "Purple",
+         Draw::RGB8(0x80, 0, 0x80)},
+    };
+    std::ranges::stable_sort(files, [this](const File &a, const File &b) {
+      switch (sort_column_) {
+      case 1:
+        return a.size > b.size;
+      case 2:
+        return std::string_view(a.colour) < std::string_view(b.colour);
+      default:
+        return a.name < b.name;
+      }
+    });
+
+    std::vector<ListRow> rows;
+    for (const File &file : files) {
+      const bool folder = file.size < 0;
+      const bool program = file.name.ends_with(".exe");
+      auto icon = folder    ? SmallIcons::Folder()
+                  : program ? SmallIcons::Program()
+                            : SmallIcons::Document();
+      rows.push_back({
+          std::make_shared<IconTextCell>(std::move(icon), file.name),
+          MakeTextCell(folder ? "" : std::to_string(file.size) + " KB"),
+          std::make_shared<SwatchCell>(file.color, file.colour),
+      });
+    }
+    list_.SetRows(std::move(rows));
+  }
+
+  Status status_;
+  ListView list_;
+  Button header_, fit_;
+  std::size_t sort_column_ = 0;
+  bool header_visible_ = true;
+};
+
 // A list of the font files, one of the sizes in the selected file, and a label
 // to try them on.
 class FontsPanel : public DemoPanel {
@@ -622,6 +748,7 @@ ControlsDemo::ControlsDemo(Control &root, WindowManager &windows,
   AddPanel(std::make_unique<DialogPanel>(fonts), window);
   AddPanel(std::make_unique<ScrollPanel>(fonts, status), window);
   AddPanel(std::make_unique<ListPanel>(fonts, status), window);
+  AddPanel(std::make_unique<ColumnsPanel>(fonts, status), window);
   AddPanel(std::make_unique<TextPanel>(fonts), window);
   AddPanel(std::make_unique<FontsPanel>(fonts, status), window);
   AddPanel(std::make_unique<BasicsPanel>(fonts, status), window);
