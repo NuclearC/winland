@@ -23,9 +23,8 @@ public:
   FrameDrag &operator=(const FrameDrag &) = delete;
   virtual ~FrameDrag() = default;
 
-  // Puts `frame` where it belongs with the pointer at `cursor`. The frame's
-  // callbacks may end the drag, and so destroy this: change the frame last.
-  virtual void Update(Frame &frame, Point cursor) const = 0;
+  // Where `frame` belongs with the pointer at `cursor`, relative to its parent.
+  virtual Rectangle GetBounds(const Frame &frame, Point cursor) const = 0;
 
   // What the pointer looks like meanwhile.
   virtual PointerShape GetPointerShape() const { return PointerShape::kArrow; }
@@ -45,7 +44,7 @@ private:
 class MoveDrag : public FrameDrag {
 public:
   using FrameDrag::FrameDrag;
-  void Update(Frame &frame, Point cursor) const override;
+  Rectangle GetBounds(const Frame &frame, Point cursor) const override;
 };
 
 // Moves some of the frame's edges, keeping the opposite ones in place and the
@@ -54,7 +53,7 @@ class ResizeDrag : public FrameDrag {
 public:
   // `edges` are FrameEdge bits.
   ResizeDrag(const Frame &frame, Point cursor, uint8_t edges);
-  void Update(Frame &frame, Point cursor) const override;
+  Rectangle GetBounds(const Frame &frame, Point cursor) const override;
   PointerShape GetPointerShape() const override {
     return GetResizeShape(edges_);
   }

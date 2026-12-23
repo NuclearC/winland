@@ -19,7 +19,7 @@ ThemeClient::~ThemeClient() {
 
 void ThemeClient::Connect() {
   WaylandBinder binder;
-  wl_proxy *proxy = binder.Bind(winland_theme_v1_interface, 2);
+  wl_proxy *proxy = binder.Bind(winland_theme_v1_interface, 3);
   if (!proxy) {
     return;
   }
@@ -28,6 +28,7 @@ void ThemeClient::Connect() {
       .color = &ThemeClient::OnColor,
       .done = &ThemeClient::OnDone,
       .font = &ThemeClient::OnFont,
+      .option = &ThemeClient::OnOption,
   };
   winland_theme_v1_add_listener(theme_, &kListener, this);
   binder.Roundtrip(); // the theme
@@ -46,6 +47,11 @@ void ThemeClient::OnColor(void *data, winland_theme_v1 * /*theme*/,
 void ThemeClient::OnFont(void *data, winland_theme_v1 * /*theme*/,
                          const char *name, const char *path) {
   static_cast<ThemeClient *>(data)->pending_.SetFont(name, path);
+}
+
+void ThemeClient::OnOption(void *data, winland_theme_v1 * /*theme*/,
+                           const char *name, std::uint32_t enabled) {
+  static_cast<ThemeClient *>(data)->pending_.SetOption(name, enabled != 0);
 }
 
 void ThemeClient::OnDone(void *data, winland_theme_v1 * /*theme*/) {

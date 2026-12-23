@@ -65,6 +65,8 @@ struct WlrServer {
   size_t theme_color_count;
   struct ThemeFontEntry *theme_fonts;
   size_t theme_font_count;
+  struct ThemeOptionEntry *theme_options;
+  size_t theme_option_count;
   struct wl_list theme_resources; /* wl_resource_get_link() */
 
   /* ---- Clients' menus (wlrwinlandshell.c) ---- */

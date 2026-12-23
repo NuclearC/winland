@@ -82,17 +82,24 @@ struct Theme {
     return !enabled ? disabled_text : selected ? selection_text : text;
   }
 
+  // ---- Behaviour -----------------------------------------------------------
+
+  // Whether windows are drawn while the user moves or resizes them. If not,
+  // only an outline follows the pointer, and the window at the end.
+  bool drag_full_windows = true;
+
   // ---- The program's theme -------------------------------------------------
 
   static const Theme &Get();
   static void Set(Theme theme);
 
   // Reads the theme from a file with lines like "face = #c0c0c0", named as
-  // the members above (wallpaper_mode is center, tile, stretch or fill). Paths
-  // are as for Util::GetResourcePath, and kept in full. Lines
-  // starting with ';' are comments. Lines that make no sense are reported on
-  // stderr and skipped. Returns false if the file can't be read, which leaves
-  // the theme as it was.
+  // the members above (wallpaper_mode is center, tile, stretch, fill or
+  // fill_uncut; drag_full_windows is yes or no). Paths are as for
+  // Util::GetResourcePath, and kept in full. Lines starting with
+  // ';' are comments. Lines that make no sense are reported on stderr and
+  // skipped. Returns false if the file can't be read, which leaves the theme
+  // as it was.
   static bool Load(const std::string &path);
 
   // ---- Colours by name -----------------------------------------------------
@@ -114,6 +121,16 @@ struct Theme {
   std::vector<NamedFont> GetFonts() const;
   // False if there is none of that name.
   bool SetFont(std::string_view name, std::string path);
+
+  // ---- Options by name -----------------------------------------------------
+
+  struct NamedOption {
+    std::string_view name; // as the members above; zero-terminated
+    bool enabled;
+  };
+  std::vector<NamedOption> GetOptions() const;
+  // False if there is none of that name.
+  bool SetOption(std::string_view name, bool enabled);
 };
 
 // One of the theme's colours, e.g. &Theme::text. The colour itself is

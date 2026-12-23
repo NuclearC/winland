@@ -19,6 +19,7 @@
 namespace NC::Winland::Draw::Controls {
 
 class CaptionButton;
+class DragOutline;
 class FrameDrag;
 class MenuBar;
 class SystemMenu;
@@ -194,7 +195,8 @@ public:
   // been pressed on the caption / border with the cursor at `cursor`
   // (canvas coordinates). It follows the pointer until the left button is
   // released. For when the content asks, e.g. a client dragging its own
-  // title bar. False if the flags don't allow it or the frame is maximized.
+  // title bar. Only an outline does, and the frame at the end, if
+  // Theme::drag_full_windows is off. False if the flags don't allow it or the frame is maximized.
   bool BeginMove(Point cursor);
   bool BeginResize(uint8_t edges, Point cursor);
   // A move or resize is following the pointer.
@@ -263,7 +265,11 @@ private:
   // A left press on the caption, outside the parts on it.
   void OnCaptionPress(const Input &input);
   void StartDrag(std::unique_ptr<FrameDrag> drag);
-  // Does nothing if none is in progress.
+  // Moves the frame, or just the outline, along with the pointer.
+  void UpdateDrag(Point cursor);
+  // The button was released: puts the frame where the outline is, if any.
+  void FinishDrag(Point cursor);
+  // Leaves the frame where it is. Does nothing if none is in progress.
   void EndDrag();
 
   void NotifyLayoutChanged();
@@ -329,6 +335,10 @@ private:
   Frame *blocker_ = nullptr;
   // The move or resize in progress, if any.
   std::unique_ptr<FrameDrag> drag_;
+  // Whether it moves an outline instead of the frame, and that outline, once
+  // the pointer has moved.
+  bool drag_outlined_ = false;
+  std::unique_ptr<DragOutline> outline_;
 
   DoubleClick caption_click_;
   Point caption_press_{0, 0}; // where the last press was (canvas coordinates)

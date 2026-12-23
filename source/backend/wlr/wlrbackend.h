@@ -68,11 +68,18 @@ typedef struct {
   const char *path; /* absolute */
 } WlrThemeFont;
 
-/* Tells clients that ask (winland_theme_v1) the theme's colours and fonts, now
- * and when they connect. Copies them. NULL is allowed as the server. */
+typedef struct {
+  const char *name;
+  bool enabled;
+} WlrThemeOption;
+
+/* Tells clients that ask (winland_theme_v1) the theme's colours, fonts and
+ * options, now and when they connect. Copies them. NULL is allowed as the
+ * server. */
 void WlrSetTheme(WlrServer *server, const WlrThemeColor *colors,
                  size_t color_count, const WlrThemeFont *fonts,
-                 size_t font_count);
+                 size_t font_count, const WlrThemeOption *options,
+                 size_t option_count);
 
 /* Calls `ready` from WlrRun() whenever `fd` is readable, until WlrUnwatchFd().
  * It should read what is there, or it is called again at once. The fd stays

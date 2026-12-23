@@ -1,11 +1,13 @@
 #include "frame.h"
 
 #include "draw/controls/frame/caption_button.h"
+#include "draw/controls/frame/drag_outline.h"
 #include "draw/controls/frame/frame_drag.h"
 #include "draw/controls/frame/frame_painter.h"
 #include "draw/controls/frame/system_menu.h"
 #include "draw/controls/frame/system_menu_box.h"
 #include "draw/controls/menu_bar.h"
+#include "draw/theme.h"
 
 #include <algorithm>
 #include <cstdint>
@@ -598,18 +600,49 @@ bool Frame::BeginResize(uint8_t edges, Point cursor) {
 }
 
 void Frame::StartDrag(std::unique_ptr<FrameDrag> drag) {
+  outline_.reset();
   drag_ = std::move(drag);
+  drag_outlined_ = !Theme::Get().drag_full_windows;
   CapturePointer();
+}
+
+void Frame::UpdateDrag(Point cursor) {
+  const Rectangle bounds = drag_->GetBounds(*this, cursor);
+  if (!drag_outlined_) {
+    SetBounds(bounds);
+    return;
+  }
+  if (!outline_) {
+    outline_ = std::make_unique<DragOutline>(*GetRoot(), GetVisibleArea());
+  }
+  const Control *parent = GetParent();
+  outline_->SetBounds(
+      parent ? Offset(bounds, parent->GetAbsolutePosition()) : bounds);
+}
+
+void Frame::FinishDrag(Point cursor) {
+  if (!drag_) {
+    return;
+  }
+  // No outline: the frame is there already, or the pointer never moved.
+  const Rectangle bounds = outline_ ? drag_->GetBounds(*this, cursor)
+                                    : MakeRect(GetPosition(), GetSize());
+  EndDrag();
+  SetBounds(bounds);
 }
 
 void Frame::EndDrag() {
   if (drag_) {
     drag_.reset();
+    outline_.reset();
     ReleasePointer();
   }
 }
 
-void Frame::OnCaptureLost() { drag_.reset(); }
+void Frame::OnCaptureLost() {
+  drag_.reset();
+  outline_.reset();
+}
 
 // ---- Input -----------------------------------------------------------------
 
@@ -627,7 +660,7 @@ bool Frame::OnMotion(const Input &input) {
     caption_click_.Reset();
   }
   if (drag_) {
-    drag_->Update(*this, input.cursor);
+    UpdateDrag(input.cursor);
   }
   return true;
 }
@@ -653,7 +686,7 @@ bool Frame::OnButton(const Input &input) {
     return true;
   }
   if (input.IsRelease()) {
-    EndDrag();
+    FinishDrag(input.cursor);
     return true;
   }
   if (drag_) {

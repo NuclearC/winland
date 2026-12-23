@@ -28,14 +28,15 @@ FrameDrag::FrameDrag(const Frame &frame, Point cursor)
     : start_cursor_(cursor), start_position_(frame.GetPosition()),
       start_size_(frame.GetSize()) {}
 
-void MoveDrag::Update(Frame &frame, Point cursor) const {
-  frame.SetPosition(GetStartPosition() + (cursor - GetStartCursor()));
+Rectangle MoveDrag::GetBounds(const Frame &frame, Point cursor) const {
+  return MakeRect(GetStartPosition() + (cursor - GetStartCursor()),
+                  frame.GetSize());
 }
 
 ResizeDrag::ResizeDrag(const Frame &frame, Point cursor, uint8_t edges)
     : FrameDrag(frame, cursor), edges_(edges) {}
 
-void ResizeDrag::Update(Frame &frame, Point cursor) const {
+Rectangle ResizeDrag::GetBounds(const Frame & /*frame*/, Point cursor) const {
   const int dx = cursor.x - GetStartCursor().x;
   const int dy = cursor.y - GetStartCursor().y;
   const Size min = Frame::GetMinimumSize();
@@ -55,7 +56,7 @@ void ResizeDrag::Update(Frame &frame, Point cursor) const {
     bottom = std::max(bottom + dy, top + min.height);
   }
 
-  frame.SetBounds(MakePoint(left, top), MakeSize(right - left, bottom - top));
+  return MakeRect(left, top, right - left, bottom - top);
 }
 
 } // namespace NC::Winland::Draw::Controls

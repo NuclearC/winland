@@ -30,6 +30,8 @@ private:
                       std::uint32_t rgb);
   static void OnFont(void *data, winland_theme_v1 *theme, const char *name,
                      const char *path);
+  static void OnOption(void *data, winland_theme_v1 *theme, const char *name,
+                       std::uint32_t enabled);
   static void OnDone(void *data, winland_theme_v1 *theme);
 
   winland_theme_v1 *theme_ = nullptr; // null without winland

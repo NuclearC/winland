@@ -284,6 +284,10 @@ protected:
     return std::nullopt;
   }
 
+  // The area (canvas coordinates) that the controls around this one let it show
+  // in. None if nothing limits it, e.g. for a window with a surface.
+  std::optional<Rectangle> GetVisibleArea() const;
+
   // Handles input that reached this control. Return true to stop it from
   // propagating further. Passes it to the handler for its type by default;
   // override those instead, unless all input is treated alike.

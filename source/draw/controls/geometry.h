@@ -84,6 +84,13 @@ constexpr Rectangle CenterIn(Rectangle const &area, int width, int height) {
                   area.y + (area.height - height) / 2, width, height);
 }
 
+// Where both overlap; empty if they don't.
+constexpr Rectangle Intersect(Rectangle const &a, Rectangle const &b) {
+  const int x = std::max(a.x, b.x), y = std::max(a.y, b.y);
+  return MakeRect(x, y, std::min(a.x + a.width, b.x + b.width) - x,
+                  std::min(a.y + a.height, b.y + b.height) - y);
+}
+
 constexpr bool Contains(Rectangle const &rect, Point p) {
   return p.x >= rect.x && p.y >= rect.y && p.x < rect.x + rect.width &&
          p.y < rect.y + rect.height;

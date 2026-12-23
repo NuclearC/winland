@@ -157,8 +157,12 @@ void Backend::SetTheme(Draw::Theme const &theme) {
     }
     fonts.push_back({name.data(), path.c_str()});
   }
+  std::vector<WlrThemeOption> options;
+  for (const auto &[name, enabled] : theme.GetOptions()) {
+    options.push_back({name.data(), enabled});
+  }
   WlrSetTheme(server_, colors.data(), colors.size(), fonts.data(),
-              fonts.size());
+              fonts.size(), options.data(), options.size());
 }
 
 void Backend::WatchFd(int fd, std::function<void()> on_readable) {

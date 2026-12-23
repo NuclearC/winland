@@ -74,6 +74,23 @@ void Control::Paint(Canvas &cv) {
   }
 }
 
+std::optional<Rectangle> Control::GetVisibleArea() const {
+  // The same limits as in Paint.
+  std::optional<Rectangle> visible;
+  const auto limit = [&visible](Rectangle const &area) {
+    visible = visible ? Intersect(*visible, area) : area;
+  };
+  for (const Control *c = this; c->parent_ && !c->surface_; c = c->parent_) {
+    if (const auto area = c->parent_->GetChildClip(*c)) {
+      limit(*area);
+    }
+    if (c->parent_->parent_) {
+      limit(c->parent_->GetAbsoluteBounds());
+    }
+  }
+  return visible;
+}
+
 // ---- Surfaces --------------------------------------------------------------
 
 void Control::SetSurface(std::unique_ptr<Surface> surface) {

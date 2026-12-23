@@ -1,6 +1,7 @@
 #define _POSIX_C_SOURCE 200809L
 
-/* The winland_theme_v1 global: tells clients the theme's colours and fonts. */
+/* The winland_theme_v1 global: tells clients the theme's colours, fonts
+ * and options. */
 
 #include "wlrinternal.h"
 
@@ -9,7 +10,7 @@
 #include <stdlib.h>
 #include <string.h>
 
-#define THEME_VERSION 2
+#define THEME_VERSION 3
 
 struct ThemeColorEntry {
   char *name;
@@ -21,6 +22,11 @@ struct ThemeFontEntry {
   char *path;
 };
 
+struct ThemeOptionEntry {
+  char *name;
+  bool enabled;
+};
+
 static void send_theme(WlrServer *s, struct wl_resource *resource) {
   for (size_t i = 0; i < s->theme_color_count; i++)
     winland_theme_v1_send_color(resource, s->theme_colors[i].name,
@@ -29,6 +35,11 @@ static void send_theme(WlrServer *s, struct wl_resource *resource) {
     for (size_t i = 0; i < s->theme_font_count; i++)
       winland_theme_v1_send_font(resource, s->theme_fonts[i].name,
                                  s->theme_fonts[i].path);
+  if (wl_resource_get_version(resource) >=
+      WINLAND_THEME_V1_OPTION_SINCE_VERSION)
+    for (size_t i = 0; i < s->theme_option_count; i++)
+      winland_theme_v1_send_option(resource, s->theme_options[i].name,
+                                   s->theme_options[i].enabled ? 1 : 0);
   winland_theme_v1_send_done(resource);
 }
 
@@ -75,6 +86,12 @@ static void free_fonts(struct ThemeFontEntry *fonts, size_t count) {
   free(fonts);
 }
 
+static void free_options(struct ThemeOptionEntry *options, size_t count) {
+  for (size_t i = 0; i < count; i++)
+    free(options[i].name);
+  free(options);
+}
+
 /* NULL if out of memory. */
 static struct ThemeColorEntry *copy_colors(const WlrThemeColor *colors,
                                            size_t count) {
@@ -108,6 +125,22 @@ static struct ThemeFontEntry *copy_fonts(const WlrThemeFont *fonts,
   return copy;
 }
 
+static struct ThemeOptionEntry *copy_options(const WlrThemeOption *options,
+                                             size_t count) {
+  struct ThemeOptionEntry *copy = calloc(count, sizeof(*copy));
+  if (!copy)
+    return NULL;
+  for (size_t i = 0; i < count; i++) {
+    copy[i].name = strdup(options[i].name);
+    copy[i].enabled = options[i].enabled;
+    if (!copy[i].name) {
+      free_options(copy, count);
+      return NULL;
+    }
+  }
+  return copy;
+}
+
 bool theme_setup(WlrServer *s) {
   wl_list_init(&s->theme_resources);
   /* Destroyed with the display. */
@@ -122,21 +155,28 @@ void theme_finish(WlrServer *s) {
   free_fonts(s->theme_fonts, s->theme_font_count);
   s->theme_fonts = NULL;
   s->theme_font_count = 0;
+  free_options(s->theme_options, s->theme_option_count);
+  s->theme_options = NULL;
+  s->theme_option_count = 0;
 }
 
 /* ------------------------------------------------------------ public API */
 
 void WlrSetTheme(WlrServer *s, const WlrThemeColor *colors, size_t color_count,
-                 const WlrThemeFont *fonts, size_t font_count) {
-  if (!s || color_count == 0 || font_count == 0)
+                 const WlrThemeFont *fonts, size_t font_count,
+                 const WlrThemeOption *options, size_t option_count) {
+  if (!s || color_count == 0 || font_count == 0 || option_count == 0)
     return;
   struct ThemeColorEntry *new_colors = copy_colors(colors, color_count);
   struct ThemeFontEntry *new_fonts = copy_fonts(fonts, font_count);
-  if (!new_colors || !new_fonts) {
+  struct ThemeOptionEntry *new_options = copy_options(options, option_count);
+  if (!new_colors || !new_fonts || !new_options) {
     if (new_colors)
       free_colors(new_colors, color_count);
     if (new_fonts)
       free_fonts(new_fonts, font_count);
+    if (new_options)
+      free_options(new_options, option_count);
     return;
   }
   theme_finish(s);
@@ -144,6 +184,8 @@ void WlrSetTheme(WlrServer *s, const WlrThemeColor *colors, size_t color_count,
   s->theme_color_count = color_count;
   s->theme_fonts = new_fonts;
   s->theme_font_count = font_count;
+  s->theme_options = new_options;
+  s->theme_option_count = option_count;
 
   struct wl_resource *resource;
   wl_resource_for_each(resource, &s->theme_resources)

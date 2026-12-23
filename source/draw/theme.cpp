@@ -48,6 +48,15 @@ constexpr FontEntry kFonts[] = {
     {"light_font", &Theme::light_font},
 };
 
+struct OptionEntry {
+  std::string_view name;
+  bool Theme::*option;
+};
+
+constexpr OptionEntry kOptions[] = {
+    {"drag_full_windows", &Theme::drag_full_windows},
+};
+
 struct ModeEntry {
   std::string_view name;
   WallpaperMode mode;
@@ -104,6 +113,11 @@ bool ApplyWallpaperMode(Theme &theme, std::string_view value) {
   return false;
 }
 
+bool ApplyOption(Theme &theme, std::string_view name, std::string_view value) {
+  return (value == "yes" || value == "no") &&
+         theme.SetOption(name, value == "yes");
+}
+
 // "name = value". False if it isn't that, there is nothing of that name, or
 // the value is wrong for it.
 bool ApplyLine(Theme &theme, std::string_view line) {
@@ -122,7 +136,7 @@ bool ApplyLine(Theme &theme, std::string_view line) {
   }
   return (!value.empty() &&
           theme.SetFont(name, Util::GetResourcePath(std::string(value)))) ||
-         ApplyColor(theme, name, value);
+         ApplyOption(theme, name, value) || ApplyColor(theme, name, value);
 }
 
 } // namespace
@@ -161,6 +175,24 @@ bool Theme::SetFont(std::string_view name, std::string path) {
   for (const FontEntry &entry : kFonts) {
     if (entry.name == name) {
       this->*entry.path = std::move(path);
+      return true;
+    }
+  }
+  return false;
+}
+
+std::vector<Theme::NamedOption> Theme::GetOptions() const {
+  std::vector<NamedOption> options;
+  for (const OptionEntry &entry : kOptions) {
+    options.push_back({entry.name, this->*entry.option});
+  }
+  return options;
+}
+
+bool Theme::SetOption(std::string_view name, bool enabled) {
+  for (const OptionEntry &entry : kOptions) {
+    if (entry.name == name) {
+      this->*entry.option = enabled;
       return true;
     }
   }
