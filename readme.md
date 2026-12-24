@@ -7,6 +7,8 @@ I asked claude to do this. I barely wrote any code for this, except for initial 
 ### Dependencies
 If i remember correctly, wlroots, SDL3 (for the other applications like program manager and file manager), pixman for drawing, and some other generic shit.
 
+X11 programs need `Xwayland` installed (it starts by itself when the first one does), and wlroots built with support for it. Building needs xcb, xcb-ewmh and xcb-icccm (`xcb-util-wm` on Arch).
+
 ### Resources
 You do need the resources folder, which contains icons, fonts, and the theme. I will add it soon.
 

@@ -45,7 +45,7 @@ struct SystemMenuItem {
   bool enabled;
 };
 
-// A client's window (an xdg_toplevel). The client draws it; we decide where
+// A client's window (an xdg_toplevel, or an X11 window). The client draws it; we decide where
 // it goes, how big it should be, and whether it has the keyboard.
 //
 // Sizes are a conversation: SetSize asks, the client answers by committing

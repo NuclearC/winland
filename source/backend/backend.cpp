@@ -179,6 +179,11 @@ void Backend::OnFdReady(void *user_data) {
 
 void Backend::ClearPointerFocus() { WlrSeatClearPointerFocus(server_); }
 
+bool Backend::PointerMotionOnX11Popup(std::uint32_t time_msec, double x,
+                                      double y) {
+  return WlrX11PopupPointerMotion(server_, time_msec, x, y);
+}
+
 void Backend::SetPointerShape(Draw::PointerShape shape) {
   WlrSetPointerShape(server_, ToWlrShape(shape));
 }

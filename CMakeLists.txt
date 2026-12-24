@@ -7,6 +7,8 @@ find_package(PkgConfig REQUIRED)
 
 pkg_check_modules(WLROOTS REQUIRED IMPORTED_TARGET wlroots-0.20)
 pkg_check_modules(WAYLAND REQUIRED IMPORTED_TARGET wayland-server)
+# For X11 clients: wlroots has to be built with Xwayland support.
+pkg_check_modules(XCB REQUIRED IMPORTED_TARGET xcb xcb-ewmh xcb-icccm)
 pkg_check_modules(PIXMAN REQUIRED IMPORTED_TARGET pixman-1)
 pkg_check_modules(XKBCOMMON REQUIRED IMPORTED_TARGET xkbcommon)
 pkg_check_modules(FREETYPE REQUIRED IMPORTED_TARGET freetype2)
@@ -48,6 +50,7 @@ target_compile_definitions(winland PRIVATE WLR_USE_UNSTABLE)
 target_link_libraries(winland PRIVATE
     PkgConfig::WLROOTS
     PkgConfig::WAYLAND
+    PkgConfig::XCB
     PkgConfig::PIXMAN
     PkgConfig::XKBCOMMON
     PkgConfig::FREETYPE

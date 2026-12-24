@@ -106,6 +106,7 @@ static bool initialize(WlrServer *s) {
   /* After the cursor: the seat and client cursor images use it. */
   if (!shell_setup(s) || !theme_setup(s) || !winland_shell_setup(s))
     return false;
+  xwayland_setup(s);
 
   s->new_output.notify = server_new_output;
   wl_signal_add(&s->backend->events.new_output, &s->new_output);
@@ -143,6 +144,11 @@ int WlrRun(WlrServer *server) {
     setenv("WAYLAND_DISPLAY", server->socket, 1);
     wlr_log(WLR_INFO, "clients can connect on WAYLAND_DISPLAY=%s",
             server->socket);
+  }
+  const char *x11_display = xwayland_display_name(server);
+  if (x11_display) {
+    setenv("DISPLAY", x11_display, 1);
+    wlr_log(WLR_INFO, "X11 clients can connect on DISPLAY=%s", x11_display);
   }
   wl_display_run(server->display);
   return 1;
@@ -221,6 +227,7 @@ void WlrStop(WlrServer *server) { wl_display_terminate(server->display); }
 void WlrDestroy(WlrServer *s) {
   if (!s)
     return;
+  xwayland_finish(s);
   if (s->display)
     wl_display_destroy_clients(s->display);
   shell_finish(s);

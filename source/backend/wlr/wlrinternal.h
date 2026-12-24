@@ -7,12 +7,15 @@
 #include <stdbool.h>
 #include <time.h>
 #include <wayland-server-core.h>
+#include <wlr/util/box.h>
 
 #include <stddef.h>
 
 struct wlr_buffer;
 struct wlr_input_device;
 struct wlr_output;
+struct wlr_scene_node;
+struct wlr_scene_tree;
 struct wlr_surface;
 
 struct WlrServer {
@@ -46,6 +49,7 @@ struct WlrServer {
   struct wlr_xdg_toplevel_icon_manager_v1 *icon_manager;
   struct wlr_seat *seat;
   struct wl_list toplevels; /* WlrToplevel.link */
+  WlrToplevel *active_toplevel; /* the desktop gave it the keyboard, or NULL */
 
   /* Where the surface with pointer focus has its origin, in layout
    * coordinates, so motion during a button grab can be sent to it without
@@ -57,8 +61,15 @@ struct WlrServer {
   struct wl_listener new_decoration;
   struct wl_listener set_icon;
   struct wl_listener request_set_cursor;
+  struct wl_listener request_set_selection;
   struct wl_listener cursor_axis;
   struct wl_listener cursor_frame;
+
+  /* ---- X11 clients (wlrxwayland.c) ---- */
+  struct wlr_xwayland *xwayland; /* NULL without */
+  struct wl_listener xwayland_ready;
+  struct wl_listener xwayland_new_surface;
+  struct wl_listener xwayland_destroy;
 
   /* ---- Theme for clients (wlrtheme.c) ---- */
   struct ThemeColorEntry *theme_colors; /* NULL until set */
@@ -121,6 +132,78 @@ bool shell_setup(WlrServer *s);
 void shell_finish(WlrServer *s); /* removes listeners; before the display */
 /* Back to the compositor's own cursor image. */
 void shell_reset_cursor_image(WlrServer *s);
+
+/* wlrxwayland.c: X11 clients. Optional: goes on without if it fails. */
+void xwayland_setup(WlrServer *s);
+void xwayland_finish(WlrServer *s); /* before the display */
+/* The DISPLAY for clients; NULL without Xwayland. */
+const char *xwayland_display_name(const WlrServer *s);
+
+/* ---- wlrtoplevel.c: clients' windows of either kind ---- */
+
+/* What depends on the kind of window. The strings may be NULL. For the rest,
+ * see the WlrToplevel function of the same name. */
+typedef struct {
+  const char *(*get_title)(const WlrToplevel *t);
+  const char *(*get_app_id)(const WlrToplevel *t);
+  WlrToplevel *(*get_parent)(const WlrToplevel *t);
+  bool (*is_modal)(const WlrToplevel *t);
+  bool (*is_fixed_size)(const WlrToplevel *t);
+  /* The part of the surface that is the window proper. */
+  struct wlr_box (*get_geometry)(const WlrToplevel *t);
+  uint32_t (*set_size)(WlrToplevel *t, int width, int height);
+  uint32_t (*get_committed_serial)(const WlrToplevel *t);
+  void (*set_activated)(WlrToplevel *t, bool activated); /* not the keyboard */
+  void (*set_maximized)(WlrToplevel *t, bool maximized);
+  void (*close)(WlrToplevel *t);
+  /* Optional: the window has a new place in the layout; the scene tree is gone.
+   */
+  void (*moved)(WlrToplevel *t);
+  void (*tree_destroyed)(WlrToplevel *t);
+} WlrToplevelImpl;
+
+/* Part of a bigger struct of each kind's own. */
+struct WlrToplevel {
+  WlrServer *server;
+  const WlrToplevelImpl *impl;
+  struct wl_list link; /* WlrServer.toplevels */
+  struct wlr_surface *surface;
+  /* Shows the client; NULL once destroyed (with a window it was attached
+   * to, or by the scene on shutdown). */
+  struct wlr_scene_tree *tree;
+  /* The part of tree showing the client's surface and subsurfaces, without
+   * its popups. Gone with tree. */
+  struct wlr_scene_tree *content;
+  int crop_width, crop_height; /* what of content may show; 0: everything */
+  WlrToplevelListener listener;
+  WlrToplevelIcon icon; /* a copy of our own; pixels is NULL without one */
+  struct wl_listener tree_destroy;
+};
+
+void toplevel_init(WlrToplevel *t, WlrServer *s, const WlrToplevelImpl *impl,
+                   struct wlr_surface *surface, struct wlr_scene_tree *tree,
+                   struct wlr_scene_tree *content);
+/* Frees what it holds, but not the struct, nor the tree. */
+void toplevel_finish(WlrToplevel *t);
+/* Whether a picture of this size is a better icon than the best so far (0 wide
+ * if there is none). */
+bool icon_suits_better(int width, int height, int best_width);
+/* Takes the pixels, and tells the listener. */
+void toplevel_set_icon(WlrToplevel *t, WlrToplevelIcon icon);
+
+/* Gives the surface the keyboard. */
+void seat_give_keyboard(WlrServer *s, struct wlr_surface *surface);
+/* Leaves no input going to a surface that is about to go. */
+void seat_release_surface(WlrServer *s, struct wlr_surface *surface);
+/* Gives the pointer to the client's surface at (lx, ly) in `root`, and sends
+ * the motion. Returns false if there is none. */
+bool seat_pointer_motion_in(WlrServer *s, struct wlr_scene_node *root,
+                            uint32_t time_msec, double lx, double ly);
+/* While a button is held, sends the motion to the surface that has the pointer.
+ * Returns false if it isn't, or none has. */
+bool seat_pointer_motion_grabbed(WlrServer *s, uint32_t time_msec, double lx,
+                                 double ly);
+
 /* Tells the listener of the surface's toplevel, if it has one, that what the
  * functions above return has changed. */
 void toplevel_menus_changed(WlrServer *s, const struct wlr_surface *surface);
@@ -129,5 +212,8 @@ struct wlr_scene_tree *toplevel_scene_tree(WlrToplevel *toplevel);
 /* Limits how much of the client shows, from its top-left corner; popups are
  * not limited. An empty size shows everything. */
 void toplevel_set_crop(WlrToplevel *toplevel, int width, int height);
+void toplevel_apply_crop(WlrToplevel *toplevel); /* its geometry changed */
+/* The window showing it has a new position. */
+void toplevel_moved(WlrToplevel *toplevel);
 
 #endif

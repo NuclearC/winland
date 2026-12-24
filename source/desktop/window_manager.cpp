@@ -6,6 +6,7 @@
 #include "draw/controls/icon_view.h"
 
 #include <algorithm>
+#include <cstdint>
 #include <functional>
 #include <string>
 #include <utility>
@@ -22,6 +23,20 @@ namespace {
 
 constexpr int kCascadeStep = 24;
 constexpr int kCascadeSteps = 10;
+
+std::uint32_t GetPointerTime(const Input &input) {
+  switch (input.type) {
+  case InputType::kMotion:
+    return input.args.motion.time_msec;
+  case InputType::kButton:
+    return input.args.button.time_msec;
+  case InputType::kScroll:
+    return input.args.scroll.time_msec;
+  case InputType::kKey:
+    break;
+  }
+  return 0;
+}
 
 } // namespace
 
@@ -51,6 +66,14 @@ void WindowManager::AddToplevel(
 
 bool WindowManager::DispatchPointer(const Input &input) {
   const bool was_on_client = std::exchange(pointer_on_client_, false);
+  // These aren't in the control tree. The backend passes them the button or
+  // the wheel by itself, as to other clients.
+  if (backend_.PointerMotionOnX11Popup(GetPointerTime(input), input.cursor.x,
+                                       input.cursor.y)) {
+    pointer_on_client_ = true;
+    UpdatePointerShape(input.cursor, was_on_client);
+    return true;
+  }
   const bool handled = root_.DispatchInput(input);
   // The pointer is over (or captured by) one of our own controls: no
   // client may keep thinking it has it. Not only on motion, as a window may

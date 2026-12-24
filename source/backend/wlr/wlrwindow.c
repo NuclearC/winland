@@ -116,9 +116,20 @@ void WlrWindowCommit(WlrWindow *w) {
   wlr_scene_buffer_set_buffer_with_damage(w->node, w->buffer, NULL);
 }
 
+/* Tells attached clients where they are now. */
+static void notify_toplevels(WlrWindow *w) {
+  struct wlr_scene_node *child;
+  wl_list_for_each(child, &w->tree->children, link) {
+    if (child->data) /* set by toplevel_init */
+      toplevel_moved(child->data);
+  }
+}
+
 void WlrWindowSetPosition(WlrWindow *w, int x, int y) {
-  if (w && w->tree)
-    wlr_scene_node_set_position(&w->tree->node, x, y);
+  if (!w || !w->tree || (w->tree->node.x == x && w->tree->node.y == y))
+    return;
+  wlr_scene_node_set_position(&w->tree->node, x, y);
+  notify_toplevels(w);
 }
 
 void WlrWindowRaiseToTop(WlrWindow *w) {
@@ -140,4 +151,5 @@ void WlrWindowAttachToplevel(WlrWindow *w, WlrToplevel *toplevel, int x,
   wlr_scene_node_raise_to_top(&client->node);     /* above our image */
   wlr_scene_node_set_position(&client->node, x, y);
   toplevel_set_crop(toplevel, width, height);
+  toplevel_moved(toplevel);
 }

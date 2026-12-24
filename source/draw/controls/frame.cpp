@@ -629,6 +629,9 @@ void Frame::FinishDrag(Point cursor) {
                                     : MakeRect(GetPosition(), GetSize());
   EndDrag();
   SetBounds(bounds);
+  // Even if they are the same: what is inside may have waited for the end to
+  // settle on a size, e.g. a client that can't have just any.
+  NotifyLayoutChanged();
 }
 
 void Frame::EndDrag() {

@@ -124,6 +124,13 @@ void WlrToplevelClose(WlrToplevel *toplevel);
 int WlrToplevelPointerMotion(WlrToplevel *toplevel, uint32_t time_msec,
                              double lx, double ly);
 
+/* The same for the menus, tooltips, ... of X11 clients. Those are above every
+ * window, wherever the client put them, so ask this first. While a button is
+ * held, returns nonzero only if one of them got the press. NULL is allowed as
+ * the server. */
+int WlrX11PopupPointerMotion(WlrServer *server, uint32_t time_msec, double lx,
+                             double ly);
+
 /* No client has the pointer: its next button presses go nowhere, and the
  * cursor shows the compositor's image again. */
 void WlrSeatClearPointerFocus(WlrServer *server);

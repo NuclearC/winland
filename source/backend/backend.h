@@ -2,6 +2,7 @@
 #ifndef WINLAND_BACKEND_BACKEND_H_
 #define WINLAND_BACKEND_BACKEND_H_
 
+#include <cstdint>
 #include <functional>
 #include <memory>
 #include <optional>
@@ -81,6 +82,13 @@ public:
   // under the cursor again. Call when the pointer is over the compositor's
   // own controls.
   void ClearPointerFocus();
+
+  // The pointer is at (x, y) in layout coordinates. If a menu, tooltip, ... of
+  // an X11 client is there, gives it the pointer, sends the motion and returns
+  // true. They are above every window and belong to none, so ask this before
+  // looking for a control there. While a button is held, true only if one of
+  // them got the press.
+  bool PointerMotionOnX11Popup(std::uint32_t time_msec, double x, double y);
 
   // What the pointer looks like, until a client that has it sets its own
   // image. Cheap to call repeatedly.
